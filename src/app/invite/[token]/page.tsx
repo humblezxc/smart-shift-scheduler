@@ -2,6 +2,7 @@ import { getUser } from "@/lib/supabase-server";
 import { getInviteByToken } from "@/features/team/actions";
 import { AcceptInviteForm } from "@/features/team/components/accept-invite-form";
 import { CheckCircle2, Clock, XCircle } from "lucide-react";
+import { GoToLoginLink, InviteHeading, InviteStatusText } from "./invite-text";
 
 interface Props {
     params: Promise<{ token: string }>;
@@ -18,12 +19,7 @@ export default async function InvitePage({ params }: Props) {
                     <div className="mx-auto w-16 h-16 bg-red-100 dark:bg-red-950/50 rounded-full flex items-center justify-center">
                         <XCircle className="h-8 w-8 text-red-600" />
                     </div>
-                    <h2 className="text-xl font-semibold text-foreground">
-                        Invite Not Found
-                    </h2>
-                    <p className="text-muted-foreground">
-                        This invite link is invalid or has been deleted.
-                    </p>
+                    <InviteStatusText status="not_found" />
                 </div>
             );
         }
@@ -34,12 +30,7 @@ export default async function InvitePage({ params }: Props) {
                     <div className="mx-auto w-16 h-16 bg-red-100 dark:bg-red-950/50 rounded-full flex items-center justify-center">
                         <XCircle className="h-8 w-8 text-red-600" />
                     </div>
-                    <h2 className="text-xl font-semibold text-foreground">
-                        Invite Revoked
-                    </h2>
-                    <p className="text-muted-foreground">
-                        This invite has been revoked by the organization admin.
-                    </p>
+                    <InviteStatusText status="revoked" />
                 </div>
             );
         }
@@ -50,13 +41,7 @@ export default async function InvitePage({ params }: Props) {
                     <div className="mx-auto w-16 h-16 bg-amber-100 dark:bg-amber-950/50 rounded-full flex items-center justify-center">
                         <Clock className="h-8 w-8 text-amber-600" />
                     </div>
-                    <h2 className="text-xl font-semibold text-foreground">
-                        Invite Expired
-                    </h2>
-                    <p className="text-muted-foreground">
-                        This invite has expired. Please request a new invite from the
-                        organization admin.
-                    </p>
+                    <InviteStatusText status="expired" />
                 </div>
             );
         }
@@ -67,18 +52,8 @@ export default async function InvitePage({ params }: Props) {
                     <div className="mx-auto w-16 h-16 bg-green-100 dark:bg-green-950/50 rounded-full flex items-center justify-center">
                         <CheckCircle2 className="h-8 w-8 text-green-600" />
                     </div>
-                    <h2 className="text-xl font-semibold text-foreground">
-                        Invite Already Accepted
-                    </h2>
-                    <p className="text-muted-foreground">
-                        This invite has already been accepted.
-                    </p>
-                    <a
-                        href="/login"
-                        className="inline-block mt-4 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
-                    >
-                        Go to Login
-                    </a>
+                    <InviteStatusText status="accepted" />
+                    <GoToLoginLink />
                 </div>
             );
         }
@@ -97,12 +72,7 @@ export default async function InvitePage({ params }: Props) {
         return (
             <>
                 <div className="text-center space-y-2 mb-6">
-                    <h2 className="text-xl font-semibold text-foreground">
-                        Join {invite.organization_name}
-                    </h2>
-                    <p className="text-muted-foreground text-sm">
-                        You&apos;ve been invited to join as <span className="font-medium capitalize">{invite.role}</span>
-                    </p>
+                    <InviteHeading organizationName={invite.organization_name} role={invite.role} />
                 </div>
                 <AcceptInviteForm
                     invite={invite}

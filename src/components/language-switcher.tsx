@@ -12,7 +12,7 @@ import {
 import { Loader2 } from "lucide-react";
 
 function LanguageSwitcherContent() {
-    const { language, setLanguage } = useLanguage();
+    const { language, setLanguage, t } = useLanguage();
 
     const flags = {
         en: "🇺🇸",
@@ -23,7 +23,7 @@ function LanguageSwitcherContent() {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" title="Change Language">
+                <Button variant="ghost" size="icon" title={t("common.change_language")} aria-label={t("common.change_language")}>
                     <span className="text-lg leading-none">{flags[language]}</span>
                 </Button>
             </DropdownMenuTrigger>
@@ -43,9 +43,11 @@ function LanguageSwitcherContent() {
 }
 
 export function LanguageSwitcher() {
+    const { t } = useLanguage();
+
     return (
         <Suspense fallback={
-            <Button variant="ghost" size="icon" disabled>
+            <Button variant="ghost" size="icon" disabled aria-label={t("common.change_language")}>
                 <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
             </Button>
         }>

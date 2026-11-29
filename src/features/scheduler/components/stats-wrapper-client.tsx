@@ -108,7 +108,7 @@ export function StatsWrapperClient({ monthStats: initialMonthStats, allTimeStats
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">
                         <Button variant="outline" size="icon" asChild>
-                            <Link href="/"><ArrowLeft className="h-4 w-4" /></Link>
+                            <Link href="/" aria-label={t("account.backToDashboard")}><ArrowLeft className="h-4 w-4" /></Link>
                         </Button>
                         <div>
                             <h1 className="text-2xl font-bold tracking-tight">{t("stats.title")}</h1>
@@ -127,13 +127,13 @@ export function StatsWrapperClient({ monthStats: initialMonthStats, allTimeStats
 
                     <TabsContent value="month" className="space-y-4">
                         <div className="flex items-center justify-center gap-4 mb-4">
-                            <Button variant="outline" size="icon" onClick={goToPrevMonth}>
+                            <Button variant="outline" size="icon" onClick={goToPrevMonth} aria-label={t("stats.previous_month")}>
                                 <ChevronLeft className="h-4 w-4" />
                             </Button>
                             <span className="text-lg font-semibold min-w-[150px] text-center capitalize">
                                 {format(selectedMonth, "LLLL yyyy", { locale })}
                             </span>
-                            <Button variant="outline" size="icon" onClick={goToNextMonth}>
+                            <Button variant="outline" size="icon" onClick={goToNextMonth} aria-label={t("stats.next_month")}>
                                 <ChevronRight className="h-4 w-4" />
                             </Button>
                         </div>

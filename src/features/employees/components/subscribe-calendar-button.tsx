@@ -35,7 +35,7 @@ export function SubscribeCalendarButton({ shareToken }: Props) {
                         {t("employee.subscribe_calendar")}
                     </a>
                 </Button>
-                <Button variant="outline" size="icon" onClick={copyFeed} title={t("employee.copy_feed")}>
+                <Button variant="outline" size="icon" onClick={copyFeed} title={t("employee.copy_feed")} aria-label={t("employee.copy_feed")}>
                     {copied ? <Check className="w-4 h-4" /> : <Link2 className="w-4 h-4" />}
                 </Button>
             </div>

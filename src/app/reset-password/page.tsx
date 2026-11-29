@@ -26,7 +26,7 @@ export default function ResetPasswordPage() {
         }
 
         if (password.length < 6) {
-            setError("Password must be at least 6 characters");
+            setError(t("auth.passwordTooShort"));
             return;
         }
 

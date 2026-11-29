@@ -6,9 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { signup } from "../actions";
 import { settleAction } from "@/lib/settle-action";
+import { useLanguage } from "@/context/language-context";
 import Link from "next/link";
 
 export function SignupForm() {
+    const { t } = useLanguage();
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
 
@@ -16,7 +18,7 @@ export function SignupForm() {
         setLoading(true);
         setError(null);
 
-        const result = await settleAction(signup(formData), "Something went wrong. Please try again.");
+        const result = await settleAction(signup(formData), t("common.something_went_wrong"));
 
         if (result?.error) {
             setError(result.error);
@@ -33,19 +35,19 @@ export function SignupForm() {
             )}
 
             <div className="space-y-2">
-                <Label htmlFor="organizationName">Organization Name</Label>
+                <Label htmlFor="organizationName">{t("settings.orgName")}</Label>
                 <Input
                     id="organizationName"
                     name="organizationName"
                     type="text"
-                    placeholder="My Company"
+                    placeholder={t("auth.orgNamePlaceholder")}
                     required
                     disabled={loading}
                 />
             </div>
 
             <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{t("forms.email")}</Label>
                 <Input
                     id="email"
                     name="email"
@@ -57,7 +59,7 @@ export function SignupForm() {
             </div>
 
             <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{t("forms.password")}</Label>
                 <Input
                     id="password"
                     name="password"
@@ -70,13 +72,13 @@ export function SignupForm() {
             </div>
 
             <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "Creating account..." : "Create Account"}
+                {loading ? t("auth.creatingAccount") : t("auth.createAccount")}
             </Button>
 
             <p className="text-center text-sm text-muted-foreground">
-                Already have an account?{" "}
+                {t("team.alreadyHaveAccount")}{" "}
                 <Link href="/login" className="text-primary hover:underline">
-                    Sign in
+                    {t("auth.signInLink")}
                 </Link>
             </p>
         </form>

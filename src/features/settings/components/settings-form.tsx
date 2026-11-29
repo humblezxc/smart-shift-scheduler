@@ -87,7 +87,7 @@ export function SettingsForm({ organization, settings, teamSection, canEdit = fa
     return (
         <div className="min-h-screen bg-background">
             <header className="bg-card border-b h-16 flex items-center px-4 sm:px-6 sticky top-0 z-20 shadow-sm">
-                <Button variant="ghost" size="icon" onClick={() => router.push("/")}>
+                <Button variant="ghost" size="icon" onClick={() => router.push("/")} aria-label={t("account.backToDashboard")}>
                     <ArrowLeft className="h-5 w-5" />
                 </Button>
                 <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground ml-2">

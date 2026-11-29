@@ -52,6 +52,7 @@ export function CustomRolesSection({ customRoles, onAdd, onDelete, isPending, ca
                                         onClick={() => onDelete(role)}
                                         className="text-red-500 hover:text-red-700"
                                         disabled={isPending}
+                                        aria-label={t("settings.deleteRole")}
                                     >
                                         ×
                                     </button>

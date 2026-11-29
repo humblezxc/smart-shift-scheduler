@@ -23,7 +23,7 @@ export function StatsCard({ stats, currency = "PLN" }: StatsProps) {
             <CardHeader className="pb-2 flex flex-row items-center justify-between">
                 <CardTitle className="text-lg">{t("stats.weekly_stats")}</CardTitle>
                 <Button variant="ghost" size="icon" asChild className="h-6 w-6">
-                    <Link href="/stats">
+                    <Link href="/stats" aria-label={t("common.stats")}>
                         <ArrowUpRight className="h-4 w-4" />
                     </Link>
                 </Button>
