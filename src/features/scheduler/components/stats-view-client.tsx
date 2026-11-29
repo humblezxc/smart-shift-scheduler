@@ -21,11 +21,12 @@ interface ShiftRow {
     earned: number;
 }
 
-export function StatsViewClient({ data, period, rangeLabel, shifts }: {
+export function StatsViewClient({ data, period, rangeLabel, shifts, currency = "PLN" }: {
     data: Awaited<ReturnType<typeof getDetailedStats>>;
     period: 'month' | 'all' | 'range';
     rangeLabel?: string;
     shifts?: ShiftRow[];
+    currency?: string;
 }) {
     const { t } = useLanguage();
 
@@ -57,7 +58,7 @@ export function StatsViewClient({ data, period, rangeLabel, shifts }: {
                         <Coins className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{Math.round(totalCost)} PLN</div>
+                        <div className="text-2xl font-bold">{Math.round(totalCost)} {currency}</div>
                     </CardContent>
                 </Card>
 
@@ -67,7 +68,7 @@ export function StatsViewClient({ data, period, rangeLabel, shifts }: {
                         <Users className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold text-blue-600">{data.staffTotalEarned} PLN</div>
+                        <div className="text-2xl font-bold text-blue-600">{data.staffTotalEarned} {currency}</div>
                     </CardContent>
                 </Card>
 
@@ -86,6 +87,7 @@ export function StatsViewClient({ data, period, rangeLabel, shifts }: {
                     </CardHeader>
                     <CardContent>
                         <StatsBarChart
+                            currency={currency}
                             data={data.byEmployee
                                 .slice()
                                 .sort((a, b) => b.earned - a.earned)
@@ -127,7 +129,7 @@ export function StatsViewClient({ data, period, rangeLabel, shifts }: {
                                         </TableCell>
                                         <TableCell className="text-right font-mono">{emp.hours.toFixed(1)} h</TableCell>
                                         <TableCell className="text-right font-mono font-bold text-green-700 dark:text-green-400">
-                                            {Math.round(emp.earned)} PLN
+                                            {Math.round(emp.earned)} {currency}
                                         </TableCell>
                                     </TableRow>
                                 ))}
@@ -160,7 +162,7 @@ export function StatsViewClient({ data, period, rangeLabel, shifts }: {
                                         <TableCell className="font-mono">{format(new Date(s.endTs), "HH:mm")}</TableCell>
                                         <TableCell className="text-right font-mono">{s.hours.toFixed(1)} h</TableCell>
                                         <TableCell className="text-right font-mono font-bold text-green-700 dark:text-green-400">
-                                            {Math.round(s.earned)} PLN
+                                            {Math.round(s.earned)} {currency}
                                         </TableCell>
                                     </TableRow>
                                 ))}

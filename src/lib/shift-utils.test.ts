@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { weekTotals } from "./shift-utils";
+import { formatShiftTime, weekTotals } from "./shift-utils";
+
+describe("formatShiftTime", () => {
+    it("shows the time in the organization's time zone, not the machine's", () => {
+        expect(formatShiftTime("2027-01-11T04:30:00+00:00", "Europe/Warsaw")).toBe("05:30");
+        expect(formatShiftTime("2027-07-12T03:30:00+00:00", "Europe/Warsaw")).toBe("05:30");
+        expect(formatShiftTime("2027-01-11T04:30:00+00:00", "Europe/Kyiv")).toBe("06:30");
+    });
+});
 
 describe("weekTotals", () => {
     it("adds up hours and pay across employees", () => {

@@ -42,9 +42,10 @@ interface Props {
     holidays: Awaited<ReturnType<typeof fetchHolidaysForRange>>;
     canManage?: boolean;
     canEditHolidays?: boolean;
+    timeZone?: string;
 }
 
-export function ScheduleGridClient({ initialShifts, employees, days, holidays, canManage = false, canEditHolidays = false }: Props) {
+export function ScheduleGridClient({ initialShifts, employees, days, holidays, canManage = false, canEditHolidays = false, timeZone }: Props) {
     const [shifts, setShifts] = useState<Shift[]>(initialShifts);
     const [editingShift, setEditingShift] = useState<Shift | null>(null);
     const { t } = useLanguage();
@@ -180,6 +181,7 @@ export function ScheduleGridClient({ initialShifts, employees, days, holidays, c
                                             isBeingDragged={activeShift?.id === shift.id}
                                             disableDroppable={activeShift?.id === shift.id || !canManage}
                                             disabled={!canManage}
+                                            timeZone={timeZone}
                                         />
                                     ))}
                                 </div>
@@ -193,7 +195,7 @@ export function ScheduleGridClient({ initialShifts, employees, days, holidays, c
                 <DragOverlay dropAnimation={dropAnimation}>
                     {activeShift && (
                         <div className="shadow-lg rounded-lg scale-105">
-                            <ShiftCard shift={activeShift} />
+                            <ShiftCard shift={activeShift} timeZone={timeZone} />
                         </div>
                     )}
                 </DragOverlay>

@@ -21,9 +21,10 @@ interface Props {
     monthStats: Awaited<ReturnType<typeof getDetailedStats>>;
     allTimeStats: Awaited<ReturnType<typeof getDetailedStats>>;
     today: Date;
+    currency: string;
 }
 
-export function StatsWrapperClient({ monthStats: initialMonthStats, allTimeStats, today }: Props) {
+export function StatsWrapperClient({ monthStats: initialMonthStats, allTimeStats, today, currency }: Props) {
     const { t, language } = useLanguage();
     const [activeTab, setActiveTab] = useState("month");
     const [selectedMonth, setSelectedMonth] = useState(new Date(today));
@@ -139,12 +140,12 @@ export function StatsWrapperClient({ monthStats: initialMonthStats, allTimeStats
                         {isLoading ? (
                             <div className="text-center py-8 text-muted-foreground">{t("common.loading") || "Loading..."}</div>
                         ) : (
-                            <StatsViewClient data={monthStats} period="month" />
+                            <StatsViewClient data={monthStats} period="month" currency={currency} />
                         )}
                     </TabsContent>
 
                     <TabsContent value="all" className="space-y-4">
-                        <StatsViewClient data={allTimeStats} period="all" />
+                        <StatsViewClient data={allTimeStats} period="all" currency={currency} />
                     </TabsContent>
 
                     <TabsContent value="range" className="space-y-4">
@@ -212,6 +213,7 @@ export function StatsWrapperClient({ monthStats: initialMonthStats, allTimeStats
                                 period="range"
                                 rangeLabel={rangeLabel}
                                 shifts={rangeStats.shifts}
+                                currency={currency}
                             />
                         ) : (
                             <div className="text-center py-8 text-muted-foreground">

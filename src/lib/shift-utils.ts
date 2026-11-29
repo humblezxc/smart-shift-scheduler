@@ -1,4 +1,9 @@
+import { formatInTimeZone } from "date-fns-tz";
 import { Shift } from "@/types";
+
+export function formatShiftTime(iso: string, timeZone: string): string {
+    return formatInTimeZone(new Date(iso), timeZone, "HH:mm");
+}
 
 export function calculateTotalHours(shifts: Shift[]): number {
     return shifts.reduce((acc, s) => {

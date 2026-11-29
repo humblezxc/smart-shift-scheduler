@@ -3,12 +3,15 @@ import { Shift } from "@/types";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { resolveEmployeeColor } from "@/lib/employee-colors";
+import { formatShiftTime } from "@/lib/shift-utils";
 
 interface Props {
     shift: Shift;
+    timeZone?: string;
 }
 
-export const ShiftCard = memo(function ShiftCard({ shift }: Props) {
+export const ShiftCard = memo(function ShiftCard({ shift, timeZone }: Props) {
+    const time = (iso: string) => (timeZone ? formatShiftTime(iso, timeZone) : format(new Date(iso), "HH:mm"));
     const role = shift.employee?.role || "cashier";
     const colors = resolveEmployeeColor({ color: shift.employee?.color, role });
 
@@ -28,7 +31,7 @@ export const ShiftCard = memo(function ShiftCard({ shift }: Props) {
             </div>
             <div className="flex items-center gap-1 opacity-90">
                 <ClockIcon className="w-3 h-3" />
-                <span>{format(new Date(shift.start_time), "HH:mm")} - {format(new Date(shift.end_time), "HH:mm")}</span>
+                <span>{time(shift.start_time)} - {time(shift.end_time)}</span>
             </div>
         </div>
     );

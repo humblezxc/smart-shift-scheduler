@@ -12,9 +12,10 @@ interface StatsProps {
         totalHours: number;
         totalCost: number;
     };
+    currency?: string;
 }
 
-export function StatsCard({ stats }: StatsProps) {
+export function StatsCard({ stats, currency = "PLN" }: StatsProps) {
     const { t } = useLanguage();
 
     return (
@@ -34,7 +35,7 @@ export function StatsCard({ stats }: StatsProps) {
                         {t("stats.est_cost")}
                     </div>
                     <div className="font-bold text-lg text-green-700 dark:text-green-400">
-                        {stats.totalCost} PLN
+                        {stats.totalCost} {currency}
                     </div>
                 </div>
                 <div className="flex items-center justify-between">

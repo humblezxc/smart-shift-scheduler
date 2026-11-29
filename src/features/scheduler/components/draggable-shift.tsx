@@ -12,9 +12,10 @@ interface DraggableShiftProps {
     isBeingDragged?: boolean;
     disableDroppable?: boolean;
     disabled?: boolean;
+    timeZone?: string;
 }
 
-export const DraggableShift = memo(function DraggableShift({ shift, onEdit, isBeingDragged, disableDroppable, disabled }: DraggableShiftProps) {
+export const DraggableShift = memo(function DraggableShift({ shift, onEdit, isBeingDragged, disableDroppable, disabled, timeZone }: DraggableShiftProps) {
     const { attributes, listeners, setNodeRef: setDraggableRef, isDragging } = useDraggable({
         id: `shift-${shift.id}`,
         data: { shift, type: "shift" },
@@ -47,7 +48,7 @@ export const DraggableShift = memo(function DraggableShift({ shift, onEdit, isBe
                 isOver && !disableDroppable && "ring-2 ring-blue-400 rounded-lg scale-105"
             )}
         >
-            <ShiftCard shift={shift} />
+            <ShiftCard shift={shift} timeZone={timeZone} />
         </div>
     );
 });

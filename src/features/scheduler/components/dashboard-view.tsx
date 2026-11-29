@@ -32,9 +32,11 @@ interface DashboardViewProps {
     days: Date[];
     userRole: UserRole;
     weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+    timeZone: string;
+    currency: string;
 }
 
-export function DashboardView({stats, currentDate, employees, timeOffs, shifts, holidays, days, userRole, weekStartsOn}: DashboardViewProps) {
+export function DashboardView({stats, currentDate, employees, timeOffs, shifts, holidays, days, userRole, weekStartsOn, timeZone, currency}: DashboardViewProps) {
     const { t } = useLanguage();
     const canManage = userRole === 'owner' || userRole === 'admin' || userRole === 'manager';
 
@@ -74,7 +76,7 @@ export function DashboardView({stats, currentDate, employees, timeOffs, shifts, 
                         </CardContent>
                     </Card>
 
-                    {stats && <StatsCard stats={stats} />}
+                    {stats && <StatsCard stats={stats} currency={currency} />}
 
                     <div className="h-[350px]">
                         <TimeOffList requests={timeOffs} canManage={canManage} />
@@ -102,6 +104,7 @@ export function DashboardView({stats, currentDate, employees, timeOffs, shifts, 
                                 holidays={holidays}
                                 canManage={canManage}
                                 canEditHolidays={userRole === 'owner' || userRole === 'admin'}
+                                timeZone={timeZone}
                             />
                         </div>
                     </div>
