@@ -1,123 +1,65 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, Dispatch, SetStateAction } from "react";
 import { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
-import { format } from "date-fns";
+import { toast } from "sonner";
 import { Shift } from "@/types";
+import { useLanguage } from "@/context/language-context";
 import { moveShiftToDate, swapShiftTimes } from "../actions";
+import { DropTarget, moveShiftLocally, planDrop, swapShiftsLocally } from "../drag-plan";
 
 interface UseShiftDragOptions {
-    initialShifts: Shift[];
-    onShiftsChange: (shifts: Shift[]) => void;
+    onShiftsChange: Dispatch<SetStateAction<Shift[]>>;
 }
 
-export function useShiftDrag({ initialShifts, onShiftsChange }: UseShiftDragOptions) {
+function replaceShifts(shifts: Shift[], updated: Shift[]): Shift[] {
+    const byId = new Map(updated.map((shift) => [shift.id, shift]));
+    return shifts.map((shift) => byId.get(shift.id) ?? shift);
+}
+
+export function useShiftDrag({ onShiftsChange }: UseShiftDragOptions) {
     const [activeShift, setActiveShift] = useState<Shift | null>(null);
+    const { t } = useLanguage();
 
     const handleDragStart = useCallback((event: DragStartEvent) => {
-        const shift = event.active.data.current?.shift as Shift;
+        const shift = event.active.data.current?.shift as Shift | undefined;
         if (shift) {
             setActiveShift(shift);
         }
     }, []);
 
     const handleDragEnd = useCallback(async (event: DragEndEvent) => {
-        const { active, over } = event;
+        const dragged = event.active.data.current?.shift as Shift | undefined;
+        const plan = planDrop(dragged, event.over?.data.current as DropTarget | undefined);
 
-        if (!over) {
+        if (!plan) {
             setActiveShift(null);
             return;
         }
 
-        const draggedShift = active.data.current?.shift as Shift;
-        const overType = over.data.current?.type as string | undefined;
-        const targetShift = over.data.current?.shift as Shift | undefined;
-        const targetDate = over.data.current?.date as string | undefined;
+        const original = plan.kind === "swap" ? [plan.dragged, plan.target] : [plan.dragged];
+        const optimistic = plan.kind === "swap"
+            ? swapShiftsLocally(plan.dragged, plan.target)
+            : [moveShiftLocally(plan.dragged, plan.date)];
 
-        if (!draggedShift) {
-            setActiveShift(null);
-            return;
-        }
-
-        // Swap times when dropping on another shift on the same day
-        if (overType === "shift" && targetShift && targetShift.id !== draggedShift.id) {
-            const draggedDate = format(new Date(draggedShift.start_time), "yyyy-MM-dd");
-            const targetDateStr = format(new Date(targetShift.start_time), "yyyy-MM-dd");
-
-            if (draggedDate === targetDateStr) {
-                const draggedStartTime = format(new Date(draggedShift.start_time), "HH:mm");
-                const draggedEndTime = format(new Date(draggedShift.end_time), "HH:mm");
-                const targetStartTime = format(new Date(targetShift.start_time), "HH:mm");
-                const targetEndTime = format(new Date(targetShift.end_time), "HH:mm");
-
-                // Optimistic update
-                onShiftsChange(
-                    initialShifts.map((s) => {
-                        if (s.id === draggedShift.id) {
-                            return {
-                                ...s,
-                                start_time: `${draggedDate}T${targetStartTime}:00`,
-                                end_time: `${draggedDate}T${targetEndTime}:00`,
-                            };
-                        }
-                        if (s.id === targetShift.id) {
-                            return {
-                                ...s,
-                                start_time: `${targetDateStr}T${draggedStartTime}:00`,
-                                end_time: `${targetDateStr}T${draggedEndTime}:00`,
-                            };
-                        }
-                        return s;
-                    })
-                );
-
-                setTimeout(() => setActiveShift(null), 250);
-
-                const result = await swapShiftTimes(draggedShift.id, targetShift.id);
-                if (result.error) {
-                    onShiftsChange(initialShifts);
-                }
-                return;
-            }
-        }
-
-        // Move to different day
-        if (!targetDate) {
-            setActiveShift(null);
-            return;
-        }
-
-        const currentDate = format(new Date(draggedShift.start_time), "yyyy-MM-dd");
-        if (currentDate === targetDate) {
-            setActiveShift(null);
-            return;
-        }
-
-        const oldStart = new Date(draggedShift.start_time);
-        const oldEnd = new Date(draggedShift.end_time);
-        const startTime = format(oldStart, "HH:mm");
-        const endTime = format(oldEnd, "HH:mm");
-
-        // Optimistic update
-        onShiftsChange(
-            initialShifts.map((s) =>
-                s.id === draggedShift.id
-                    ? {
-                          ...s,
-                          start_time: `${targetDate}T${startTime}:00`,
-                          end_time: `${targetDate}T${endTime}:00`,
-                      }
-                    : s
-            )
-        );
-
+        onShiftsChange((current) => replaceShifts(current, optimistic));
         setTimeout(() => setActiveShift(null), 250);
 
-        const result = await moveShiftToDate(draggedShift.id, targetDate);
-        if (result.error) {
-            onShiftsChange(initialShifts);
+        let failed = false;
+        try {
+            const result = plan.kind === "swap"
+                ? await swapShiftTimes(plan.dragged.id, plan.target.id)
+                : await moveShiftToDate(plan.dragged.id, plan.date);
+            failed = Boolean(result.error);
+        } catch {
+            failed = true;
         }
-    }, [initialShifts, onShiftsChange]);
+
+        if (failed) {
+            onShiftsChange((current) => replaceShifts(current, original));
+            toast.error(t("scheduler.move_failed"));
+        }
+    }, [onShiftsChange, t]);
 
     return {
         activeShift,

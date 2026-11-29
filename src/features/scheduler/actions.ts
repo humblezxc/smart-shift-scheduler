@@ -395,94 +395,26 @@ export async function updateShift(id: number, data: ShiftFormValues) {
 }
 
 export async function moveShiftToDate(shiftId: number, newDate: string) {
-    const { error: roleError, userOrg } = await requireRole('manager');
-    if (roleError || !userOrg) return { error: roleError || "Not authorized" };
-    const orgId = userOrg.organization_id;
     const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+        .rpc("move_shift", { p_shift_id: shiftId, p_new_date: newDate })
+        .single<{ success: boolean; error?: string }>();
 
-    const { data: shift } = await supabase
-        .from("shifts")
-        .select("*")
-        .eq("id", shiftId)
-        .eq("organization_id", orgId)
-        .single();
-
-    if (!shift) return { error: "Shift not found" };
-
-    const tz = await getOrgTimezone(orgId).catch(() => null);
-    if (!tz) {
-        return { error: "Could not load organization settings" };
-    }
-    const startTime = formatInTz(new Date(shift.start_time), "HH:mm", tz);
-    const endTime = formatInTz(new Date(shift.end_time), "HH:mm", tz);
-    const endDateStr = endTime <= startTime ? format(addDays(new Date(newDate), 1), "yyyy-MM-dd") : newDate;
-
-    const { error } = await supabase
-        .from("shifts")
-        .update({
-            start_time: buildTimestamp(newDate, startTime, tz),
-            end_time: buildTimestamp(endDateStr, endTime, tz),
-        })
-        .eq("id", shiftId)
-        .eq("organization_id", orgId);
-
-    if (error) {
-        return { error: "Could not move shift" };
+    if (error || !data?.success) {
+        return { error: data?.error || "Could not move shift" };
     }
 
     return { success: true };
 }
 
 export async function swapShiftTimes(shiftId1: number, shiftId2: number) {
-    const { error: roleError, userOrg } = await requireRole('manager');
-    if (roleError || !userOrg) return { error: roleError || "Not authorized" };
-    const orgId = userOrg.organization_id;
     const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+        .rpc("swap_shift_times", { p_shift_id_1: shiftId1, p_shift_id_2: shiftId2 })
+        .single<{ success: boolean; error?: string }>();
 
-    const { data: shifts } = await supabase
-        .from("shifts")
-        .select("*")
-        .in("id", [shiftId1, shiftId2])
-        .eq("organization_id", orgId);
-
-    if (!shifts || shifts.length !== 2) return { error: "Shifts not found" };
-
-    const shift1 = shifts.find(s => s.id === shiftId1)!;
-    const shift2 = shifts.find(s => s.id === shiftId2)!;
-
-    const tz = await getOrgTimezone(orgId).catch(() => null);
-    if (!tz) {
-        return { error: "Could not load organization settings" };
-    }
-    const date1 = formatInTz(new Date(shift1.start_time), "yyyy-MM-dd", tz);
-    const date2 = formatInTz(new Date(shift2.start_time), "yyyy-MM-dd", tz);
-    const start1 = formatInTz(new Date(shift1.start_time), "HH:mm", tz);
-    const end1 = formatInTz(new Date(shift1.end_time), "HH:mm", tz);
-    const start2 = formatInTz(new Date(shift2.start_time), "HH:mm", tz);
-    const end2 = formatInTz(new Date(shift2.end_time), "HH:mm", tz);
-    const endDate1 = end2 <= start2 ? format(addDays(new Date(date1), 1), "yyyy-MM-dd") : date1;
-    const endDate2 = end1 <= start1 ? format(addDays(new Date(date2), 1), "yyyy-MM-dd") : date2;
-
-    const { error: error1 } = await supabase
-        .from("shifts")
-        .update({
-            start_time: buildTimestamp(date1, start2, tz),
-            end_time: buildTimestamp(endDate1, end2, tz),
-        })
-        .eq("id", shiftId1)
-        .eq("organization_id", orgId);
-
-    const { error: error2 } = await supabase
-        .from("shifts")
-        .update({
-            start_time: buildTimestamp(date2, start1, tz),
-            end_time: buildTimestamp(endDate2, end1, tz),
-        })
-        .eq("id", shiftId2)
-        .eq("organization_id", orgId);
-
-    if (error1 || error2) {
-        return { error: "Could not swap shifts" };
+    if (error || !data?.success) {
+        return { error: data?.error || "Could not swap shifts" };
     }
 
     return { success: true };

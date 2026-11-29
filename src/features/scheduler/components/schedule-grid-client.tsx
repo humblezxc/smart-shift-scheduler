@@ -52,7 +52,6 @@ export function ScheduleGridClient({ initialShifts, employees, days, holidays, c
     }, [initialShifts]);
 
     const { activeShift, handleDragStart, handleDragEnd } = useShiftDrag({
-        initialShifts: shifts,
         onShiftsChange: setShifts,
     });
 

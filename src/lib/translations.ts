@@ -98,6 +98,7 @@ export const translations = {
             ai_thinking: "AI is thinking...",
             generate_ai: "Generate Schedule (AI)",
             holiday: "Holiday",
+            move_failed: "Could not move the shift. Changes were undone.",
         },
         dayTask: {
             pallet: "Pallet",
@@ -433,6 +434,7 @@ export const translations = {
             ai_thinking: "AI myśli...",
             generate_ai: "Generuj (AI)",
             holiday: "Święto",
+            move_failed: "Nie udało się przenieść zmiany. Zmiany zostały cofnięte.",
         },
         dayTask: {
             pallet: "Paleta",
@@ -768,6 +770,7 @@ export const translations = {
             ai_thinking: "AI думає...",
             generate_ai: "Згенерувати (AI)",
             holiday: "Вихідний/Свято",
+            move_failed: "Не вдалося перемістити зміну. Зміни скасовано.",
         },
         dayTask: {
             pallet: "Палета",
