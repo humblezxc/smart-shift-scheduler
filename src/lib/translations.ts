@@ -3,6 +3,8 @@ export type Language = 'en' | 'pl' | 'uk';
 export const translations = {
     en: {
         common: {
+            menu: "Menu",
+            login: "Log in",
             dashboard: "Dashboard",
             staff: "Staff",
             schedule: "Schedule",
@@ -56,6 +58,9 @@ export const translations = {
             date: "Date",
         },
         forms: {
+            email: "Email",
+            password: "Password",
+            passwordPlaceholder: "At least 6 characters",
             first_name: "First Name",
             last_name: "Last Name",
             role: "Role",
@@ -105,6 +110,12 @@ export const translations = {
             fridge: "Fridge",
         },
         employee: {
+            upcoming: "Upcoming",
+            this_week: "This week",
+            next_week: "Next week",
+            total_hours: "Total",
+            all: "All",
+            today: "Today",
             hi: "Hi",
             upcoming_shifts: "Here are your upcoming shifts",
             no_shifts: "No upcoming shifts scheduled. Enjoy your rest! 🌴",
@@ -339,6 +350,8 @@ export const translations = {
     },
     pl: {
         common: {
+            menu: "Menu",
+            login: "Zaloguj się",
             dashboard: "Panel Główny",
             staff: "Pracownicy",
             schedule: "Grafik",
@@ -392,6 +405,9 @@ export const translations = {
             date: "Data",
         },
         forms: {
+            email: "E-mail",
+            password: "Hasło",
+            passwordPlaceholder: "Co najmniej 6 znaków",
             first_name: "Imię",
             last_name: "Nazwisko",
             role: "Rola",
@@ -441,6 +457,12 @@ export const translations = {
             fridge: "Lodówka",
         },
         employee: {
+            upcoming: "Nadchodzące",
+            this_week: "Ten tydzień",
+            next_week: "Następny tydzień",
+            total_hours: "Razem",
+            all: "Wszystkie",
+            today: "Dzisiaj",
             hi: "Cześć",
             upcoming_shifts: "Oto Twoje nadchodzące zmiany",
             no_shifts: "Brak zaplanowanych zmian. Odpoczywaj! 🌴",
@@ -675,6 +697,8 @@ export const translations = {
     },
     uk: {
         common: {
+            menu: "Меню",
+            login: "Увійти",
             dashboard: "Головна",
             staff: "Персонал",
             schedule: "Графік",
@@ -728,6 +752,9 @@ export const translations = {
             date: "Дата",
         },
         forms: {
+            email: "Електронна пошта",
+            password: "Пароль",
+            passwordPlaceholder: "Щонайменше 6 символів",
             first_name: "Im'я",
             last_name: "Прізвище",
             role: "Посада",
@@ -777,6 +804,12 @@ export const translations = {
             fridge: "Холодильник",
         },
         employee: {
+            upcoming: "Найближчі",
+            this_week: "Цей тиждень",
+            next_week: "Наступний тиждень",
+            total_hours: "Разом",
+            all: "Усі",
+            today: "Сьогодні",
             hi: "Привіт",
             upcoming_shifts: "Твої майбутні зміни",
             no_shifts: "Немає запланованих змін. Гарного відпочинку! 🌴",
