@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { z } from "zod";
 import { toast } from "sonner";
 import { settleAction } from "@/lib/settle-action";
 
@@ -61,12 +62,12 @@ export function EditEmployeeDialog({ employee, open, onOpenChange, roster }: Edi
     const [isDeleting, setIsDeleting] = useState(false);
     const { t } = useLanguage();
 
-    const form = useForm<EmployeeFormValues>({
-        resolver: zodResolver(employeeSchema) as any,
+    const form = useForm<z.input<typeof employeeSchema>, unknown, EmployeeFormValues>({
+        resolver: zodResolver(employeeSchema),
         defaultValues: {
             first_name: employee.first_name,
             last_name: employee.last_name,
-            role: employee.role as any,
+            role: employee.role,
             max_hours_per_week: employee.max_hours_per_week,
             hourly_rate: employee.hourly_rate ?? 0,
             color: employee.color ?? null,
@@ -78,7 +79,7 @@ export function EditEmployeeDialog({ employee, open, onOpenChange, roster }: Edi
             form.reset({
                 first_name: employee.first_name,
                 last_name: employee.last_name,
-                role: employee.role as any,
+                role: employee.role,
                 max_hours_per_week: employee.max_hours_per_week,
                 hourly_rate: employee.hourly_rate ?? 0,
                 color: employee.color ?? null,

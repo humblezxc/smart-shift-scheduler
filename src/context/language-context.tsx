@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
+import React, { createContext, useContext, useState, useCallback, useMemo, useSyncExternalStore } from "react";
 import { translations, Language } from "@/lib/translations";
 import { useRouter, usePathname } from "next/navigation";
 
@@ -10,22 +10,26 @@ type LanguageContextType = {
     t: (key: string) => string;
 };
 
+type TranslationTree = { [key: string]: string | TranslationTree };
+
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
+const noopSubscribe = () => () => {};
+
+function readLanguageFromUrl(): Language {
+    if (typeof window === 'undefined') {
+        return 'en';
+    }
+    const langParam = new URLSearchParams(window.location.search).get('lang');
+    return langParam === 'pl' || langParam === 'uk' ? langParam : 'en';
+}
+
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-    const [language, setLanguageState] = useState<Language>('en');
+    const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
+    const [selectedLanguage, setLanguageState] = useState<Language>(readLanguageFromUrl);
+    const language = hydrated ? selectedLanguage : 'en';
     const router = useRouter();
     const pathname = usePathname();
-
-    useEffect(() => {
-        if (typeof window !== 'undefined') {
-            const params = new URLSearchParams(window.location.search);
-            const langParam = params.get('lang');
-            if (langParam === 'pl' || langParam === 'uk') {
-                setLanguageState(langParam);
-            }
-        }
-    }, []);
 
     const setLanguage = useCallback((lang: Language) => {
         setLanguageState(lang);
@@ -37,7 +41,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
     const t = useCallback((key: string) => {
         const keys = key.split(".");
-        let value: any = translations[language];
+        let value: string | TranslationTree = translations[language];
 
         for (const k of keys) {
             if (value && typeof value === "object" && k in value) {

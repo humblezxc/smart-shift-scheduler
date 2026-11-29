@@ -3,9 +3,10 @@
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { z } from "zod";
 import { shiftSchema, ShiftFormValues } from "../schemas";
 import { updateShift, deleteShift } from "../actions";
-import { Employee } from "@/types";
+import { Employee, Shift } from "@/types";
 import {
     Dialog,
     DialogContent,
@@ -37,7 +38,7 @@ import { settleAction } from "@/lib/settle-action";
 import { useLanguage } from "@/context/language-context";
 
 interface EditShiftDialogProps {
-    shift: any;
+    shift: Shift;
     employees: Employee[];
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -48,8 +49,8 @@ export function EditShiftDialog({ shift, employees, open, onOpenChange }: EditSh
     const [isSubmitting, setIsSubmitting] = useState(false);
     const { t } = useLanguage();
 
-    const form = useForm<ShiftFormValues>({
-        resolver: zodResolver(shiftSchema) as any,
+    const form = useForm<z.input<typeof shiftSchema>, unknown, ShiftFormValues>({
+        resolver: zodResolver(shiftSchema),
         defaultValues: {
             employee_id: shift.employee_id,
             date: new Date(shift.start_time),

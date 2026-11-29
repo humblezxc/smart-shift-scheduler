@@ -2,7 +2,6 @@
 
 import React, { forwardRef } from "react";
 import { format, eachDayOfInterval, startOfMonth, endOfMonth, isSameDay, isWeekend } from "date-fns";
-import { pl, uk, enUS } from "date-fns/locale";
 import { Employee, Shift } from "@/types";
 import { useLanguage } from "@/context/language-context";
 import { calculateTotalHours } from "@/lib/shift-utils";
@@ -15,8 +14,7 @@ interface Props {
 }
 
 export const IndividualTimesheetView = forwardRef<HTMLDivElement, Props>(({ date, employees, shifts }, ref) => {
-    const { language, t } = useLanguage();
-    const dateLocale = language === 'uk' ? uk : language === 'pl' ? pl : enUS;
+    const { t } = useLanguage();
 
     const daysInMonth = eachDayOfInterval({
         start: startOfMonth(date),

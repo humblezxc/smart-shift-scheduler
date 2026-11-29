@@ -8,10 +8,12 @@ import { GenerateButton } from "@/features/scheduler/components/generate-button"
 import { WeekNavigation } from "@/features/scheduler/components/week-navigation";
 import { CalendarPicker } from "@/features/scheduler/components/calendar-picker";
 import { StatsCard } from "@/features/scheduler/components/stats-card";
-import { TimeOffList } from "@/features/scheduler/components/time-off-list";
+import { TimeOffList, TimeOffRequest } from "@/features/scheduler/components/time-off-list";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { useLanguage } from "@/context/language-context";
-import { Employee } from "@/types";
+import { Employee, Shift } from "@/types";
+import type { getShiftsForWeek } from "@/features/scheduler/actions";
+import type { fetchHolidaysForRange } from "@/lib/cached-queries";
 import { ExportMenu } from "@/features/scheduler/components/export-menu";
 import { MobileNav } from "@/features/scheduler/components/mobile-nav";
 import { LogoutButton } from "@/features/auth/components/logout-button";
@@ -24,9 +26,9 @@ interface DashboardViewProps {
     stats: { totalShifts: number; totalHours: number; totalCost: number } | null;
     currentDate: Date;
     employees: Employee[];
-    timeOffs: any[];
-    shifts: any[];
-    holidays: any[];
+    timeOffs: TimeOffRequest[];
+    shifts: Awaited<ReturnType<typeof getShiftsForWeek>>;
+    holidays: Awaited<ReturnType<typeof fetchHolidaysForRange>>;
     days: Date[];
     userRole: UserRole;
     weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -94,7 +96,7 @@ export function DashboardView({stats, currentDate, employees, timeOffs, shifts, 
                     <div className="overflow-x-auto pb-2">
                         <div className="min-w-[600px] md:min-w-0">
                             <ScheduleGridClient
-                                initialShifts={shifts}
+                                initialShifts={shifts as unknown as Shift[]}
                                 employees={employees}
                                 days={days}
                                 holidays={holidays}

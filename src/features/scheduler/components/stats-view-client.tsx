@@ -7,6 +7,7 @@ import { Coins, Users } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import dynamic from "next/dynamic";
 import { format } from "date-fns";
+import type { getDetailedStats } from "@/features/scheduler/actions";
 
 const StatsBarChart = dynamic(() => import("./stats-bar-chart"), {
     ssr: false,
@@ -21,7 +22,7 @@ interface ShiftRow {
 }
 
 export function StatsViewClient({ data, period, rangeLabel, shifts }: {
-    data: any;
+    data: Awaited<ReturnType<typeof getDetailedStats>>;
     period: 'month' | 'all' | 'range';
     rangeLabel?: string;
     shifts?: ShiftRow[];
@@ -30,7 +31,7 @@ export function StatsViewClient({ data, period, rangeLabel, shifts }: {
 
     if (!data) return <div>{t("common.error") || "No data available"}</div>;
 
-    const totalCost = data.byEmployee.reduce((acc: number, curr: any) => acc + curr.earned, 0);
+    const totalCost = data.byEmployee.reduce((acc: number, curr) => acc + curr.earned, 0);
 
     const periodLabel = period === 'month'
         ? t("stats.month")
@@ -87,8 +88,8 @@ export function StatsViewClient({ data, period, rangeLabel, shifts }: {
                         <StatsBarChart
                             data={data.byEmployee
                                 .slice()
-                                .sort((a: any, b: any) => b.earned - a.earned)
-                                .map((emp: any) => ({
+                                .sort((a, b) => b.earned - a.earned)
+                                .map((emp) => ({
                                     name: emp.name.split(" ")[0],
                                     hours: Math.round(emp.hours * 10) / 10,
                                     cost: Math.round(emp.earned),
@@ -115,8 +116,8 @@ export function StatsViewClient({ data, period, rangeLabel, shifts }: {
                         </TableHeader>
                         <TableBody>
                             {data.byEmployee
-                                .sort((a: any, b: any) => b.earned - a.earned)
-                                .map((emp: any) => (
+                                .sort((a, b) => b.earned - a.earned)
+                                .map((emp) => (
                                     <TableRow key={emp.name}>
                                         <TableCell className="font-medium">{emp.name}</TableCell>
                                         <TableCell>

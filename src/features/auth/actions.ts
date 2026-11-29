@@ -67,7 +67,7 @@ export async function signup(formData: FormData) {
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)/g, "");
 
-    const { data: orgId, error: orgError } = await supabase
+    const { error: orgError } = await supabase
         .rpc("create_organization_with_owner", {
             org_name: organizationName,
             org_slug: `${slug}-${Date.now()}`,

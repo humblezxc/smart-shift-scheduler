@@ -27,6 +27,7 @@ import { resolveEmployeeColor } from "@/lib/employee-colors";
 import { useLanguage } from "@/context/language-context";
 import { toast } from "sonner";
 import { settleAction } from "@/lib/settle-action";
+import type { fetchHolidaysForRange } from "@/lib/cached-queries";
 
 const dropAnimation: DropAnimation = {
     sideEffects: defaultDropAnimationSideEffects({
@@ -38,7 +39,7 @@ interface Props {
     initialShifts: Shift[];
     employees: Employee[];
     days: Date[];
-    holidays: any[];
+    holidays: Awaited<ReturnType<typeof fetchHolidaysForRange>>;
     canManage?: boolean;
     canEditHolidays?: boolean;
 }

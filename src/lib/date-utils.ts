@@ -1,4 +1,4 @@
-import { startOfWeek, endOfWeek, addDays, format } from "date-fns";
+import { startOfWeek, endOfWeek, addDays } from "date-fns";
 
 export function getWeekRange(date: Date, weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6 = 1) {
     const start = startOfWeek(date, { weekStartsOn });

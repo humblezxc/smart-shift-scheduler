@@ -313,7 +313,7 @@ export async function generateSchedule(dateStr?: string) {
             ? supabase.from("shifts").delete().in("id", allIdsToDelete)
             : Promise.resolve({ error: null }),
         newShiftsToInsert.length > 0
-            ? supabase.from("shifts").insert(newShiftsToInsert.map(({ _dateStr, ...rest }) => rest))
+            ? supabase.from("shifts").insert(newShiftsToInsert.map(({ employee_id, organization_id, start_time, end_time, hourly_rate }) => ({ employee_id, organization_id, start_time, end_time, hourly_rate })))
             : Promise.resolve({ error: null }),
     ]);
 
