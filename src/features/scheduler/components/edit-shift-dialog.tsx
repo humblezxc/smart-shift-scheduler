@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
+import { formatShiftTime } from "@/lib/shift-utils";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { settleAction } from "@/lib/settle-action";
@@ -42,9 +43,14 @@ interface EditShiftDialogProps {
     employees: Employee[];
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    timeZone?: string;
 }
 
-export function EditShiftDialog({ shift, employees, open, onOpenChange }: EditShiftDialogProps) {
+function shiftTime(iso: string, timeZone: string | undefined): string {
+    return timeZone ? formatShiftTime(iso, timeZone) : format(new Date(iso), "HH:mm");
+}
+
+export function EditShiftDialog({ shift, employees, open, onOpenChange, timeZone }: EditShiftDialogProps) {
     const [isDeleting, setIsDeleting] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const { t } = useLanguage();
@@ -54,8 +60,8 @@ export function EditShiftDialog({ shift, employees, open, onOpenChange }: EditSh
         defaultValues: {
             employee_id: shift.employee_id,
             date: new Date(shift.start_time),
-            start_time: format(new Date(shift.start_time), "HH:mm"),
-            end_time: format(new Date(shift.end_time), "HH:mm"),
+            start_time: shiftTime(shift.start_time, timeZone),
+            end_time: shiftTime(shift.end_time, timeZone),
         },
     });
 
@@ -64,11 +70,11 @@ export function EditShiftDialog({ shift, employees, open, onOpenChange }: EditSh
             form.reset({
                 employee_id: shift.employee_id,
                 date: new Date(shift.start_time),
-                start_time: format(new Date(shift.start_time), "HH:mm"),
-                end_time: format(new Date(shift.end_time), "HH:mm"),
+                start_time: shiftTime(shift.start_time, timeZone),
+                end_time: shiftTime(shift.end_time, timeZone),
             });
         }
-    }, [shift, open, form]);
+    }, [shift, open, form, timeZone]);
 
     async function onSubmit(values: ShiftFormValues) {
         setIsSubmitting(true);

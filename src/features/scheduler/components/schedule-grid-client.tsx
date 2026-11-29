@@ -207,6 +207,7 @@ export function ScheduleGridClient({ initialShifts, employees, days, holidays, c
                     employees={employees}
                     open={!!editingShift}
                     onOpenChange={(open) => !open && setEditingShift(null)}
+                    timeZone={timeZone}
                 />
             )}
         </div>
