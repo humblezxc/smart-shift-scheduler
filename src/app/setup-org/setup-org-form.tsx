@@ -5,8 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { setupOrganization } from "./actions";
+import { settleAction } from "@/lib/settle-action";
+import { useLanguage } from "@/context/language-context";
 
 export function SetupOrgForm() {
+    const { t } = useLanguage();
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
 
@@ -14,7 +17,7 @@ export function SetupOrgForm() {
         setLoading(true);
         setError(null);
 
-        const result = await setupOrganization(formData);
+        const result = await settleAction(setupOrganization(formData), t("common.something_went_wrong"));
 
         if (result?.error) {
             setError(result.error);
@@ -31,19 +34,19 @@ export function SetupOrgForm() {
             )}
 
             <div className="space-y-2">
-                <Label htmlFor="organizationName">Organization Name</Label>
+                <Label htmlFor="organizationName">{t("settings.orgName")}</Label>
                 <Input
                     id="organizationName"
                     name="organizationName"
                     type="text"
-                    placeholder="My Company"
+                    placeholder={t("auth.orgNamePlaceholder")}
                     required
                     disabled={loading}
                 />
             </div>
 
             <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "Creating..." : "Create Organization"}
+                {loading ? t("auth.creatingOrg") : t("auth.createOrg")}
             </Button>
         </form>
     );

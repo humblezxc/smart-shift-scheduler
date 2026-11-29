@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useLanguage } from "@/context/language-context";
 import { createCheckoutSession, createPortalSession } from "@/features/billing/actions";
+import { toast } from "sonner";
+import { settleAction } from "@/lib/settle-action";
 import { TIER_LIMITS, SubscriptionTier } from "@/lib/stripe";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -31,21 +33,23 @@ function BillingContent({ billingInfo }: { billingInfo: BillingInfo }) {
     const canceled = searchParams.get("canceled");
     const limit = TIER_LIMITS[billingInfo.tier].maxEmployees;
 
+    function goTo(result: { url?: string | null } | { error?: string | null }) {
+        if ("url" in result && result.url) {
+            window.location.href = result.url;
+            return;
+        }
+        toast.error(("error" in result && result.error) || t("common.something_went_wrong"));
+    }
+
     async function handleUpgrade() {
         startTransition(async () => {
-            const result = await createCheckoutSession();
-            if (result.url) {
-                window.location.href = result.url;
-            }
+            goTo(await settleAction(createCheckoutSession(), t("common.something_went_wrong")));
         });
     }
 
     async function handleManageBilling() {
         startTransition(async () => {
-            const result = await createPortalSession();
-            if (result.url) {
-                window.location.href = result.url;
-            }
+            goTo(await settleAction(createPortalSession(), t("common.something_went_wrong")));
         });
     }
 

@@ -1,6 +1,7 @@
 "use server";
 
 import { createSupabaseServerClient } from "@/lib/supabase-server";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -16,8 +17,7 @@ const signupSchema = loginSchema.extend({
 export async function login(formData: FormData) {
     const email = formData.get("email") as string;
     const password = formData.get("password") as string;
-    const redirectParam = formData.get("redirect") as string || "/";
-    const redirectTo = redirectParam.startsWith("/") && !redirectParam.startsWith("//") ? redirectParam : "/";
+    const redirectTo = safeRedirectPath(formData.get("redirect") as string | null);
 
     const result = loginSchema.safeParse({ email, password });
     if (!result.success) {
@@ -67,7 +67,7 @@ export async function signup(formData: FormData) {
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)/g, "");
 
-    const { data: orgId, error: orgError } = await supabase
+    const { error: orgError } = await supabase
         .rpc("create_organization_with_owner", {
             org_name: organizationName,
             org_slug: `${slug}-${Date.now()}`,

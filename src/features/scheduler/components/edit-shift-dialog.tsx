@@ -3,9 +3,10 @@
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { z } from "zod";
 import { shiftSchema, ShiftFormValues } from "../schemas";
 import { updateShift, deleteShift } from "../actions";
-import { Employee } from "@/types";
+import { Employee, Shift } from "@/types";
 import {
     Dialog,
     DialogContent,
@@ -31,29 +32,36 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
+import { formatShiftTime } from "@/lib/shift-utils";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { settleAction } from "@/lib/settle-action";
 import { useLanguage } from "@/context/language-context";
 
 interface EditShiftDialogProps {
-    shift: any;
+    shift: Shift;
     employees: Employee[];
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    timeZone?: string;
 }
 
-export function EditShiftDialog({ shift, employees, open, onOpenChange }: EditShiftDialogProps) {
+function shiftTime(iso: string, timeZone: string | undefined): string {
+    return timeZone ? formatShiftTime(iso, timeZone) : format(new Date(iso), "HH:mm");
+}
+
+export function EditShiftDialog({ shift, employees, open, onOpenChange, timeZone }: EditShiftDialogProps) {
     const [isDeleting, setIsDeleting] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const { t } = useLanguage();
 
-    const form = useForm<ShiftFormValues>({
-        resolver: zodResolver(shiftSchema) as any,
+    const form = useForm<z.input<typeof shiftSchema>, unknown, ShiftFormValues>({
+        resolver: zodResolver(shiftSchema),
         defaultValues: {
             employee_id: shift.employee_id,
             date: new Date(shift.start_time),
-            start_time: format(new Date(shift.start_time), "HH:mm"),
-            end_time: format(new Date(shift.end_time), "HH:mm"),
+            start_time: shiftTime(shift.start_time, timeZone),
+            end_time: shiftTime(shift.end_time, timeZone),
         },
     });
 
@@ -62,27 +70,27 @@ export function EditShiftDialog({ shift, employees, open, onOpenChange }: EditSh
             form.reset({
                 employee_id: shift.employee_id,
                 date: new Date(shift.start_time),
-                start_time: format(new Date(shift.start_time), "HH:mm"),
-                end_time: format(new Date(shift.end_time), "HH:mm"),
+                start_time: shiftTime(shift.start_time, timeZone),
+                end_time: shiftTime(shift.end_time, timeZone),
             });
         }
-    }, [shift, open, form]);
+    }, [shift, open, form, timeZone]);
 
     async function onSubmit(values: ShiftFormValues) {
         setIsSubmitting(true);
-        const res = await updateShift(shift.id, values);
+        const res = await settleAction(updateShift(shift.id, values), t("common.something_went_wrong"));
         setIsSubmitting(false);
         if (res.error) {
             toast.error(res.error);
         } else {
-            toast.success(t("common.save") || "Shift updated successfully");
+            toast.success(t("common.saved"));
             onOpenChange(false);
         }
     }
 
     async function onDelete() {
         setIsDeleting(true);
-        const res = await deleteShift(shift.id);
+        const res = await settleAction(deleteShift(shift.id), t("common.something_went_wrong"));
         setIsDeleting(false);
         if (res.error) {
             toast.error(res.error);

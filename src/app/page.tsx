@@ -1,8 +1,9 @@
 import { getWeekRange, getWeekDays } from "@/lib/date-utils";
-import { getShiftsForWeek } from "@/features/scheduler/actions";
+import { getShiftsForWeek, getWeekStats } from "@/features/scheduler/actions";
 import { getEmployees } from "@/features/employees/actions";
-import { createSupabaseServerClient, requireOrganization, UserRole, checkOnboardingStatus, getOrgScheduleConfig } from "@/lib/supabase-server";
-import { computeWeekStats } from "@/lib/shift-utils";
+import { createSupabaseServerClient, requireOrganization, UserRole, checkOnboardingStatus, getOrgScheduleConfig, getOrgSettings } from "@/lib/supabase-server";
+import { canSeePay } from "@/lib/pay";
+import { scheduleTotals } from "@/lib/shift-utils";
 import { fetchHolidaysForRange } from "@/lib/cached-queries";
 import { DashboardView } from "@/features/scheduler/components/dashboard-view";
 import { format, startOfYear, endOfYear } from "date-fns";
@@ -13,7 +14,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const userOrg = await requireOrganization();
   const orgId = userOrg.organization_id;
 
-  const { weekStartsOn } = await getOrgScheduleConfig(orgId);
+  const [{ weekStartsOn, timezone }, settings] = await Promise.all([
+    getOrgScheduleConfig(orgId),
+    getOrgSettings(orgId),
+  ]);
 
   const currentDate = params.date ? new Date(params.date) : new Date();
   const { start, end } = getWeekRange(currentDate, weekStartsOn);
@@ -25,7 +29,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   const supabase = await createSupabaseServerClient();
 
-  const [onboarding, employees, timeOffsRes, shifts, yearHolidays] = await Promise.all([
+  const [onboarding, employees, timeOffsRes, shifts, yearHolidays, payStats] = await Promise.all([
     checkOnboardingStatus(orgId),
     getEmployees(),
     supabase
@@ -37,6 +41,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         .limit(100),
     getShiftsForWeek(start, end),
     fetchHolidaysForRange(orgId, yearStart, yearEnd),
+    canSeePay(userOrg.role) ? getWeekStats(start, end) : Promise.resolve(null),
   ]);
 
   if (onboarding.needsOnboarding) {
@@ -44,7 +49,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   }
 
   const holidays = yearHolidays.filter(h => h.date >= startStr && h.date <= endStr);
-  const stats = computeWeekStats(shifts);
+  const stats = canSeePay(userOrg.role) ? payStats : scheduleTotals(shifts);
   const userRole = userOrg.role as UserRole;
 
   return (
@@ -58,6 +63,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           days={days}
           userRole={userRole}
           weekStartsOn={weekStartsOn}
+          timeZone={timezone}
+          currency={settings?.currency || "PLN"}
       />
   );
 }

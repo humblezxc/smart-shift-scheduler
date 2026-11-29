@@ -182,6 +182,7 @@ export function TeamSettingsSection({ invites, userRole, teamMembers, currentUse
                                 size="sm"
                                 onClick={handleCopyLastUrl}
                                 className="ml-2"
+                                aria-label={t("team.copyLink")}
                             >
                                 {copiedId === "last" ? (
                                     <Check className="h-4 w-4 text-green-600" />
@@ -253,6 +254,7 @@ export function TeamSettingsSection({ invites, userRole, teamMembers, currentUse
                                                         size="sm"
                                                         disabled={isPending}
                                                         title={t("team.removeMember") || "Remove member"}
+                                                        aria-label={t("team.removeMember")}
                                                     >
                                                         <Trash2 className="h-4 w-4 text-red-500" />
                                                     </Button>
@@ -367,6 +369,7 @@ export function TeamSettingsSection({ invites, userRole, teamMembers, currentUse
                                         size="sm"
                                         onClick={() => handleCopyUrl(invite)}
                                         title={t("team.copyLink") || "Copy invite link"}
+                                        aria-label={t("team.copyLink")}
                                     >
                                         {copiedId === invite.id ? (
                                             <Check className="h-4 w-4 text-green-600" />
@@ -380,6 +383,7 @@ export function TeamSettingsSection({ invites, userRole, teamMembers, currentUse
                                         onClick={() => handleRevoke(invite.id)}
                                         disabled={isPending}
                                         title={t("team.revokeInvite") || "Revoke invite"}
+                                        aria-label={t("team.revokeInvite")}
                                     >
                                         <Trash2 className="h-4 w-4 text-red-500" />
                                     </Button>

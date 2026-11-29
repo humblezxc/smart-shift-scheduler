@@ -7,6 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useLanguage } from "@/context/language-context";
 import { updatePassword, deleteAccount } from "@/features/account/actions";
+import { toast } from "sonner";
+import { settleAction } from "@/lib/settle-action";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -46,7 +48,11 @@ export function AccountView({ email }: { email: string }) {
             return;
         }
         startTransition(async () => {
-            await deleteAccount();
+            const result = await settleAction(deleteAccount(), t("common.something_went_wrong"));
+            if (result?.error) {
+                toast.error(result.error);
+                setDeleteConfirm(false);
+            }
         });
     }
 

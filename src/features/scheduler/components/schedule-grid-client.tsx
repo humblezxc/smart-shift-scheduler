@@ -25,6 +25,9 @@ import { toggleHoliday } from "../actions";
 import { cn } from "@/lib/utils";
 import { resolveEmployeeColor } from "@/lib/employee-colors";
 import { useLanguage } from "@/context/language-context";
+import { toast } from "sonner";
+import { settleAction } from "@/lib/settle-action";
+import type { fetchHolidaysForRange } from "@/lib/cached-queries";
 
 const dropAnimation: DropAnimation = {
     sideEffects: defaultDropAnimationSideEffects({
@@ -36,11 +39,13 @@ interface Props {
     initialShifts: Shift[];
     employees: Employee[];
     days: Date[];
-    holidays: any[];
+    holidays: Awaited<ReturnType<typeof fetchHolidaysForRange>>;
     canManage?: boolean;
+    canEditHolidays?: boolean;
+    timeZone?: string;
 }
 
-export function ScheduleGridClient({ initialShifts, employees, days, holidays, canManage = false }: Props) {
+export function ScheduleGridClient({ initialShifts, employees, days, holidays, canManage = false, canEditHolidays = false, timeZone }: Props) {
     const [shifts, setShifts] = useState<Shift[]>(initialShifts);
     const [editingShift, setEditingShift] = useState<Shift | null>(null);
     const { t } = useLanguage();
@@ -52,7 +57,6 @@ export function ScheduleGridClient({ initialShifts, employees, days, holidays, c
     }, [initialShifts]);
 
     const { activeShift, handleDragStart, handleDragEnd } = useShiftDrag({
-        initialShifts: shifts,
         onShiftsChange: setShifts,
     });
 
@@ -88,8 +92,12 @@ export function ScheduleGridClient({ initialShifts, employees, days, holidays, c
     }, [shifts, employees]);
 
     const handleDayClick = async (date: Date) => {
-        if (!canManage) return;
-        await toggleHoliday(date);
+        if (!canEditHolidays) return;
+        const result = await settleAction(toggleHoliday(date), t("common.something_went_wrong"));
+        if (result.error) {
+            toast.error(result.error);
+            return;
+        }
         router.refresh();
     };
 
@@ -125,12 +133,12 @@ export function ScheduleGridClient({ initialShifts, employees, days, holidays, c
                         <div
                             key={day.toString()}
                             onClick={() => handleDayClick(day)}
-                            title={canManage ? (isSpecial ? "Click to make working day" : "Click to make holiday") : undefined}
+                            title={canEditHolidays ? (isSpecial ? "Click to make working day" : "Click to make holiday") : undefined}
                             className={cn(
                                 "p-3 text-center border-r last:border-r-0 transition-colors",
-                                canManage && "cursor-pointer hover:bg-accent",
+                                canEditHolidays && "cursor-pointer hover:bg-accent",
                                 isSpecial && "bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400",
-                                isSpecial && canManage && "hover:bg-red-100 dark:hover:bg-red-950/60"
+                                isSpecial && canEditHolidays && "hover:bg-red-100 dark:hover:bg-red-950/60"
                             )}
                         >
                             <div className="font-medium text-sm opacity-70">
@@ -173,6 +181,7 @@ export function ScheduleGridClient({ initialShifts, employees, days, holidays, c
                                             isBeingDragged={activeShift?.id === shift.id}
                                             disableDroppable={activeShift?.id === shift.id || !canManage}
                                             disabled={!canManage}
+                                            timeZone={timeZone}
                                         />
                                     ))}
                                 </div>
@@ -186,7 +195,7 @@ export function ScheduleGridClient({ initialShifts, employees, days, holidays, c
                 <DragOverlay dropAnimation={dropAnimation}>
                     {activeShift && (
                         <div className="shadow-lg rounded-lg scale-105">
-                            <ShiftCard shift={activeShift} />
+                            <ShiftCard shift={activeShift} timeZone={timeZone} />
                         </div>
                     )}
                 </DragOverlay>
@@ -198,6 +207,7 @@ export function ScheduleGridClient({ initialShifts, employees, days, holidays, c
                     employees={employees}
                     open={!!editingShift}
                     onOpenChange={(open) => !open && setEditingShift(null)}
+                    timeZone={timeZone}
                 />
             )}
         </div>

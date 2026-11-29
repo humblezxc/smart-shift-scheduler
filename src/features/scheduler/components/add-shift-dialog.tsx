@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { z } from "zod";
 import { toast } from "sonner";
 import { Plus } from "lucide-react";
 
@@ -45,8 +46,8 @@ export function AddShiftDialog({ date, employees }: Props) {
     const [open, setOpen] = useState(false);
     const { t } = useLanguage();
 
-    const form = useForm<ShiftFormValues>({
-        resolver: zodResolver(shiftSchema) as any,
+    const form = useForm<z.input<typeof shiftSchema>, unknown, ShiftFormValues>({
+        resolver: zodResolver(shiftSchema),
         defaultValues: {
             date: date,
             employee_id: 0,

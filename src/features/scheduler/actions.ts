@@ -3,7 +3,8 @@
 import { createSupabaseServerClient, requireOrganization, requireRole, getOrgScheduleConfig } from "@/lib/supabase-server";
 import { shiftSchema, ShiftFormValues, timeOffSchema } from "./schemas";
 import { revalidatePath, updateTag } from "next/cache";
-import { cacheTags } from "@/lib/supabase-admin";
+import { cacheTags, getAdminClient } from "@/lib/supabase-admin";
+import { weekTotals } from "@/lib/shift-utils";
 import { addDays, startOfWeek, isSunday, format, startOfDay, endOfDay, isBefore, getISOWeek, startOfMonth, endOfMonth } from "date-fns";
 import { formatInTimeZone } from "date-fns-tz";
 import { z } from "zod";
@@ -35,7 +36,7 @@ export async function getShiftsForWeek(startOfWeek: Date, endOfWeek: Date) {
     const { data, error } = await supabase
         .from("shifts")
         .select(`
-      id, employee_id, start_time, end_time, hourly_rate,
+      id, employee_id, start_time, end_time,
       employee:employees ( first_name, last_name, role, color )
     `)
         .eq("organization_id", orgId)
@@ -69,7 +70,7 @@ export async function createShift(data: ShiftFormValues) {
 
     const [tz, employeeRes] = await Promise.all([
         getOrgTimezone(orgId).catch(() => null),
-        supabase
+        getAdminClient()
             .from("employees")
             .select("hourly_rate")
             .eq("id", employee_id)
@@ -111,7 +112,7 @@ export async function generateSchedule(dateStr?: string) {
     }
     const { timezone: tz, weekStartsOn } = scheduleConfig;
 
-    const { data: employees } = await supabase
+    const { data: employees } = await getAdminClient()
         .from("employees")
         .select("id, role, hourly_rate")
         .eq("organization_id", orgId)
@@ -127,11 +128,13 @@ export async function generateSchedule(dateStr?: string) {
     const weekNumber = getISOWeek(startOfCurrentWeek);
     const yearStart = format(startOfCurrentWeek, "yyyy-01-01");
     const yearEnd = format(endOfCurrentWeek, "yyyy-12-31");
+    const weekStartIso = startOfCurrentWeek.toISOString();
+    const weekEndIso = endOfDay(endOfCurrentWeek).toISOString();
 
     const [timeOffsReq, holidaysReq, existingShiftsReq] = await Promise.all([
         supabase.from("time_off_requests").select("employee_id, date").eq("organization_id", orgId).gte("date", format(startOfCurrentWeek, "yyyy-MM-dd")).lte("date", format(endOfCurrentWeek, "yyyy-MM-dd")),
         supabase.from("holidays").select("date").eq("organization_id", orgId).gte("date", yearStart).lte("date", yearEnd),
-        supabase.from("shifts").select("id, employee_id, start_time").eq("organization_id", orgId).gte("start_time", startOfCurrentWeek.toISOString()).lte("start_time", endOfDay(endOfCurrentWeek).toISOString())
+        supabase.from("shifts").select("id, employee_id, start_time").eq("organization_id", orgId).gte("start_time", weekStartIso).lte("start_time", weekEndIso)
     ]);
 
     const timeOffs = timeOffsReq.data || [];
@@ -307,21 +310,27 @@ export async function generateSchedule(dateStr?: string) {
         }
     }
 
-    const [delRes, insRes] = await Promise.all([
-        allIdsToDelete.length > 0
-            ? supabase.from("shifts").delete().in("id", allIdsToDelete)
-            : Promise.resolve({ error: null }),
-        newShiftsToInsert.length > 0
-            ? supabase.from("shifts").insert(newShiftsToInsert.map(({ _dateStr, ...rest }) => rest))
-            : Promise.resolve({ error: null }),
-    ]);
+    if (allIdsToDelete.length === 0 && newShiftsToInsert.length === 0) {
+        return { success: true, count: 0 };
+    }
 
-    if (delRes.error || insRes.error) {
-        return { error: "Failed to save new shifts" };
+    const { data: applied, error: applyError } = await supabase
+        .rpc("apply_generated_schedule", {
+            p_org_id: orgId,
+            p_week_start: weekStartIso,
+            p_week_end: weekEndIso,
+            p_expected_ids: (existingShiftsReq.data || []).map((shift) => shift.id),
+            p_delete_ids: allIdsToDelete,
+            p_shifts: newShiftsToInsert.map(({ employee_id, start_time, end_time, hourly_rate }) => ({ employee_id, start_time, end_time, hourly_rate })),
+        })
+        .single<{ success: boolean; error?: string; inserted?: number }>();
+
+    if (applyError || !applied?.success) {
+        return { error: applied?.error || "Failed to save new shifts" };
     }
 
     revalidatePath("/");
-    return { success: true, count: newShiftsToInsert.length };
+    return { success: true, count: applied.inserted ?? newShiftsToInsert.length };
 }
 
 export async function deleteShift(id: number) {
@@ -359,7 +368,7 @@ export async function updateShift(id: number, data: ShiftFormValues) {
 
     const [tz, employeeRes] = await Promise.all([
         getOrgTimezone(orgId).catch(() => null),
-        supabase
+        getAdminClient()
             .from("employees")
             .select("hourly_rate")
             .eq("id", employee_id)
@@ -395,37 +404,13 @@ export async function updateShift(id: number, data: ShiftFormValues) {
 export async function moveShiftToDate(shiftId: number, newDate: string) {
     const { error: roleError, userOrg } = await requireRole('manager');
     if (roleError || !userOrg) return { error: roleError || "Not authorized" };
-    const orgId = userOrg.organization_id;
     const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+        .rpc("move_shift", { p_shift_id: shiftId, p_new_date: newDate })
+        .single<{ success: boolean; error?: string }>();
 
-    const { data: shift } = await supabase
-        .from("shifts")
-        .select("*")
-        .eq("id", shiftId)
-        .eq("organization_id", orgId)
-        .single();
-
-    if (!shift) return { error: "Shift not found" };
-
-    const tz = await getOrgTimezone(orgId).catch(() => null);
-    if (!tz) {
-        return { error: "Could not load organization settings" };
-    }
-    const startTime = formatInTz(new Date(shift.start_time), "HH:mm", tz);
-    const endTime = formatInTz(new Date(shift.end_time), "HH:mm", tz);
-    const endDateStr = endTime <= startTime ? format(addDays(new Date(newDate), 1), "yyyy-MM-dd") : newDate;
-
-    const { error } = await supabase
-        .from("shifts")
-        .update({
-            start_time: buildTimestamp(newDate, startTime, tz),
-            end_time: buildTimestamp(endDateStr, endTime, tz),
-        })
-        .eq("id", shiftId)
-        .eq("organization_id", orgId);
-
-    if (error) {
-        return { error: "Could not move shift" };
+    if (error || !data?.success) {
+        return { error: data?.error || "Could not move shift" };
     }
 
     return { success: true };
@@ -434,100 +419,25 @@ export async function moveShiftToDate(shiftId: number, newDate: string) {
 export async function swapShiftTimes(shiftId1: number, shiftId2: number) {
     const { error: roleError, userOrg } = await requireRole('manager');
     if (roleError || !userOrg) return { error: roleError || "Not authorized" };
-    const orgId = userOrg.organization_id;
     const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+        .rpc("swap_shift_times", { p_shift_id_1: shiftId1, p_shift_id_2: shiftId2 })
+        .single<{ success: boolean; error?: string }>();
 
-    const { data: shifts } = await supabase
-        .from("shifts")
-        .select("*")
-        .in("id", [shiftId1, shiftId2])
-        .eq("organization_id", orgId);
-
-    if (!shifts || shifts.length !== 2) return { error: "Shifts not found" };
-
-    const shift1 = shifts.find(s => s.id === shiftId1)!;
-    const shift2 = shifts.find(s => s.id === shiftId2)!;
-
-    const tz = await getOrgTimezone(orgId).catch(() => null);
-    if (!tz) {
-        return { error: "Could not load organization settings" };
-    }
-    const date1 = formatInTz(new Date(shift1.start_time), "yyyy-MM-dd", tz);
-    const date2 = formatInTz(new Date(shift2.start_time), "yyyy-MM-dd", tz);
-    const start1 = formatInTz(new Date(shift1.start_time), "HH:mm", tz);
-    const end1 = formatInTz(new Date(shift1.end_time), "HH:mm", tz);
-    const start2 = formatInTz(new Date(shift2.start_time), "HH:mm", tz);
-    const end2 = formatInTz(new Date(shift2.end_time), "HH:mm", tz);
-    const endDate1 = end2 <= start2 ? format(addDays(new Date(date1), 1), "yyyy-MM-dd") : date1;
-    const endDate2 = end1 <= start1 ? format(addDays(new Date(date2), 1), "yyyy-MM-dd") : date2;
-
-    const { error: error1 } = await supabase
-        .from("shifts")
-        .update({
-            start_time: buildTimestamp(date1, start2, tz),
-            end_time: buildTimestamp(endDate1, end2, tz),
-        })
-        .eq("id", shiftId1)
-        .eq("organization_id", orgId);
-
-    const { error: error2 } = await supabase
-        .from("shifts")
-        .update({
-            start_time: buildTimestamp(date2, start1, tz),
-            end_time: buildTimestamp(endDate2, end1, tz),
-        })
-        .eq("id", shiftId2)
-        .eq("organization_id", orgId);
-
-    if (error1 || error2) {
-        return { error: "Could not swap shifts" };
+    if (error || !data?.success) {
+        return { error: data?.error || "Could not swap shifts" };
     }
 
     return { success: true };
 }
 
 export async function getWeekStats(start: Date, end: Date) {
-    const supabase = await createSupabaseServerClient();
     const orgId = await getOrgId();
-
-    const { data: shifts, error } = await supabase
-        .from("shifts")
-        .select(`
-      start_time,
-      end_time,
-      employee:employees (
-        hourly_rate
-      )
-    `)
-        .eq("organization_id", orgId)
-        .gte("start_time", start.toISOString())
-        .lte("start_time", end.toISOString());
-
-    if (error || !shifts) {
-        return { totalShifts: 0, totalHours: 0, totalCost: 0 };
+    const stats = await callStatsRpc(orgId, startOfDay(start), endOfDay(end));
+    if (!stats) {
+        return null;
     }
-
-    let totalHours = 0;
-    let totalCost = 0;
-
-    shifts.forEach((shift) => {
-        const start = new Date(shift.start_time).getTime();
-        const end = new Date(shift.end_time).getTime();
-        const durationHours = (end - start) / (1000 * 60 * 60);
-
-        const employeeData = shift.employee;
-        const emp = Array.isArray(employeeData) ? employeeData[0] : employeeData;
-        const rate = (emp as any)?.hourly_rate || 0;
-
-        totalHours += durationHours;
-        totalCost += durationHours * rate;
-    });
-
-    return {
-        totalShifts: shifts.length,
-        totalHours: Math.round(totalHours * 10) / 10,
-        totalCost: Math.round(totalCost),
-    };
+    return weekTotals(stats.byEmployee, stats.totalShifts);
 }
 
 export async function createTimeOffRequest(data: z.infer<typeof timeOffSchema>) {

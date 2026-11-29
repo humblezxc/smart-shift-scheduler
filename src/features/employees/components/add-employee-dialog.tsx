@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { z } from "zod";
 import { toast } from "sonner";
 import { Plus } from "lucide-react";
 
@@ -46,8 +47,8 @@ export function AddEmployeeDialog({ roster = [] }: AddEmployeeDialogProps) {
     const [open, setOpen] = useState(false);
     const { t } = useLanguage();
 
-    const form = useForm<EmployeeFormValues>({
-        resolver: zodResolver(employeeSchema) as any,
+    const form = useForm<z.input<typeof employeeSchema>, unknown, EmployeeFormValues>({
+        resolver: zodResolver(employeeSchema),
         defaultValues: {
             first_name: "",
             last_name: "",

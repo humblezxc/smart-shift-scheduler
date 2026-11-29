@@ -6,12 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { login } from "../actions";
+import { settleAction } from "@/lib/settle-action";
+import { useLanguage } from "@/context/language-context";
 import Link from "next/link";
 
 const DEMO_EMAIL = process.env.NEXT_PUBLIC_DEMO_EMAIL;
 const DEMO_PASSWORD = process.env.NEXT_PUBLIC_DEMO_PASSWORD;
 
 export function LoginForm() {
+    const { t } = useLanguage();
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const searchParams = useSearchParams();
@@ -21,7 +24,7 @@ export function LoginForm() {
         setError(null);
 
         formData.set("redirect", redirect);
-        const result = await login(formData);
+        const result = await settleAction(login(formData), t("common.something_went_wrong"));
 
         if (result?.error) {
             setError(result.error);
@@ -38,7 +41,7 @@ export function LoginForm() {
         formData.set("password", DEMO_PASSWORD!);
         formData.set("redirect", redirect);
 
-        const result = await login(formData);
+        const result = await settleAction(login(formData), t("common.something_went_wrong"));
 
         if (result?.error) {
             setError(result.error);
@@ -55,7 +58,7 @@ export function LoginForm() {
             )}
 
             <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{t("forms.email")}</Label>
                 <Input
                     id="email"
                     name="email"
@@ -68,9 +71,9 @@ export function LoginForm() {
 
             <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                    <Label htmlFor="password">Password</Label>
+                    <Label htmlFor="password">{t("forms.password")}</Label>
                     <Link href="/forgot-password" className="text-xs text-blue-600 hover:underline">
-                        Forgot password?
+                        {t("auth.forgotPassword")}
                     </Link>
                 </div>
                 <Input
@@ -84,13 +87,13 @@ export function LoginForm() {
             </div>
 
             <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "Signing in..." : "Sign In"}
+                {loading ? t("auth.signingIn") : t("auth.signIn")}
             </Button>
 
             <p className="text-center text-sm text-muted-foreground">
-                Don&apos;t have an account?{" "}
+                {t("auth.noAccount")}{" "}
                 <Link href="/signup" className="text-blue-600 hover:underline">
-                    Sign up
+                    {t("auth.signUpLink")}
                 </Link>
             </p>
 
@@ -101,7 +104,7 @@ export function LoginForm() {
                             <span className="w-full border-t" />
                         </div>
                         <div className="relative flex justify-center text-xs uppercase">
-                            <span className="bg-card px-2 text-muted-foreground">or</span>
+                            <span className="bg-card px-2 text-muted-foreground">{t("auth.or")}</span>
                         </div>
                     </div>
 
@@ -112,7 +115,7 @@ export function LoginForm() {
                         disabled={loading}
                         onClick={handleDemoLogin}
                     >
-                        {loading ? "Signing in..." : "Try Demo Account"}
+                        {loading ? t("auth.signingIn") : t("auth.tryDemoAccount")}
                     </Button>
 
                     <p className="text-center text-xs text-muted-foreground">

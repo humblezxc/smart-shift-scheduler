@@ -26,9 +26,8 @@ export function MobileNav({ currentDate, employees, canManage = false }: MobileN
     return (
         <Sheet>
             <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="md:hidden">
+                <Button variant="ghost" size="icon" className="md:hidden" aria-label={t("common.open_menu")}>
                     <Menu className="h-6 w-6" />
-                    <span className="sr-only">Toggle menu</span>
                 </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-[300px] sm:w-[400px]">

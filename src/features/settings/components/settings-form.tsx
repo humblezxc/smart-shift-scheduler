@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
+import { toast } from "sonner";
+import { settleAction } from "@/lib/settle-action";
 import { GeneralSettingsSection } from "./general-settings-section";
 import { ShiftTemplatesSection } from "./shift-templates-section";
 import { CustomRolesSection } from "./custom-roles-section";
@@ -36,43 +38,56 @@ export function SettingsForm({ organization, settings, teamSection, canEdit = fa
     const [currency, setCurrency] = useState(settings?.currency || "PLN");
     const [weekStartsOn, setWeekStartsOn] = useState(settings?.week_starts_on ?? 1);
 
+    const fallbackError = t("common.something_went_wrong");
+
+    const report = (results: Array<{ error?: string | null }>) => {
+        const failed = results.find((result) => result.error);
+        if (failed?.error) {
+            toast.error(failed.error);
+        } else {
+            toast.success(t("common.saved"));
+        }
+    };
+
     const handleSaveGeneral = () => {
         startTransition(async () => {
+            const results: Array<{ error?: string | null }> = [];
             if (orgName !== organization?.name) {
-                await updateOrganizationName(orgName);
+                results.push(await settleAction(updateOrganizationName(orgName), fallbackError));
             }
-            await updateSettings({ timezone, currency, week_starts_on: weekStartsOn });
+            results.push(await settleAction(updateSettings({ timezone, currency, week_starts_on: weekStartsOn }), fallbackError));
+            report(results);
         });
     };
 
     const handleAddTemplate = (template: Omit<ShiftTemplate, "id">) => {
         startTransition(async () => {
-            await addShiftTemplate(template);
+            report([await settleAction(addShiftTemplate(template), fallbackError)]);
         });
     };
 
     const handleDeleteTemplate = (id: string) => {
         startTransition(async () => {
-            await deleteShiftTemplate(id);
+            report([await settleAction(deleteShiftTemplate(id), fallbackError)]);
         });
     };
 
     const handleAddRole = (role: string) => {
         startTransition(async () => {
-            await addCustomRole(role);
+            report([await settleAction(addCustomRole(role), fallbackError)]);
         });
     };
 
     const handleDeleteRole = (role: string) => {
         startTransition(async () => {
-            await deleteCustomRole(role);
+            report([await settleAction(deleteCustomRole(role), fallbackError)]);
         });
     };
 
     return (
         <div className="min-h-screen bg-background">
             <header className="bg-card border-b h-16 flex items-center px-4 sm:px-6 sticky top-0 z-20 shadow-sm">
-                <Button variant="ghost" size="icon" onClick={() => router.push("/")}>
+                <Button variant="ghost" size="icon" onClick={() => router.push("/")} aria-label={t("account.backToDashboard")}>
                     <ArrowLeft className="h-5 w-5" />
                 </Button>
                 <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground ml-2">

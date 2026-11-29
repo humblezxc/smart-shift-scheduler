@@ -2,19 +2,19 @@
 
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+import { useLanguage } from "@/context/language-context";
+
+const noopSubscribe = () => () => {};
 
 export function ThemeToggle() {
     const { theme, setTheme } = useTheme();
-    const [mounted, setMounted] = useState(false);
-
-    useEffect(() => {
-        setMounted(true);
-    }, []);
+    const { t } = useLanguage();
+    const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
     if (!mounted) {
         return (
-            <Button variant="ghost" size="icon" className="h-9 w-9">
+            <Button variant="ghost" size="icon" className="h-9 w-9" aria-label={t("common.toggle_theme")}>
                 <span className="h-4 w-4" />
             </Button>
         );
@@ -26,6 +26,7 @@ export function ThemeToggle() {
             size="icon"
             className="h-9 w-9"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            aria-label={t("common.toggle_theme")}
         >
             {theme === "dark" ? (
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

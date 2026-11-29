@@ -46,6 +46,7 @@ export function WeekNavigation({ weekStartsOn }: WeekNavigationProps) {
                     size="icon"
                     onClick={() => handleNavigate(subWeeks(currentDate, 1))}
                     disabled={isPending}
+                    aria-label={t("scheduler.previous_week")}
                 >
                     <ChevronLeft className="h-4 w-4" />
                 </Button>
@@ -54,6 +55,7 @@ export function WeekNavigation({ weekStartsOn }: WeekNavigationProps) {
                     size="icon"
                     onClick={() => handleNavigate(addWeeks(currentDate, 1))}
                     disabled={isPending}
+                    aria-label={t("scheduler.next_week")}
                 >
                     <ChevronRight className="h-4 w-4" />
                 </Button>

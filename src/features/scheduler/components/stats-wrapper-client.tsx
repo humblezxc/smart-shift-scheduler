@@ -15,14 +15,16 @@ import { format, addMonths, subMonths, startOfMonth, endOfMonth, endOfDay } from
 import { uk, pl, enUS } from "date-fns/locale";
 import { getDetailedStats, getDetailedStatsByRange } from "@/features/scheduler/actions";
 import { getEmployees } from "@/features/employees/actions";
+import { Employee } from "@/types";
 
 interface Props {
-    monthStats: any;
-    allTimeStats: any;
+    monthStats: Awaited<ReturnType<typeof getDetailedStats>>;
+    allTimeStats: Awaited<ReturnType<typeof getDetailedStats>>;
     today: Date;
+    currency: string;
 }
 
-export function StatsWrapperClient({ monthStats: initialMonthStats, allTimeStats, today }: Props) {
+export function StatsWrapperClient({ monthStats: initialMonthStats, allTimeStats, today, currency }: Props) {
     const { t, language } = useLanguage();
     const [activeTab, setActiveTab] = useState("month");
     const [selectedMonth, setSelectedMonth] = useState(new Date(today));
@@ -32,8 +34,8 @@ export function StatsWrapperClient({ monthStats: initialMonthStats, allTimeStats
     const [fromDate, setFromDate] = useState<Date | undefined>(startOfMonth(new Date(today)));
     const [toDate, setToDate] = useState<Date | undefined>(endOfMonth(new Date(today)));
     const [selectedEmployee, setSelectedEmployee] = useState<string>("all");
-    const [employees, setEmployees] = useState<any[]>([]);
-    const [rangeStats, setRangeStats] = useState<any>(null);
+    const [employees, setEmployees] = useState<Employee[]>([]);
+    const [rangeStats, setRangeStats] = useState<Awaited<ReturnType<typeof getDetailedStatsByRange>>>(null);
     const [rangeLoading, setRangeLoading] = useState(false);
 
     const localeMap = { uk, pl, en: enUS };
@@ -63,17 +65,38 @@ export function StatsWrapperClient({ monthStats: initialMonthStats, allTimeStats
         getEmployees().then(setEmployees);
     }, [activeTab, employees.length]);
 
-    useEffect(() => {
-        if (activeTab !== "range" || !fromDate || !toDate) return;
+    const loadRangeStats = (from: Date | undefined, to: Date | undefined, employee: string) => {
+        if (!from || !to) return;
         setRangeLoading(true);
         getDetailedStatsByRange(
-            fromDate,
-            toDate,
-            selectedEmployee === "all" ? undefined : selectedEmployee
+            from,
+            to,
+            employee === "all" ? undefined : employee
         )
             .then(setRangeStats)
             .finally(() => setRangeLoading(false));
-    }, [fromDate, toDate, selectedEmployee, activeTab]);
+    };
+
+    const handleTabChange = (tab: string) => {
+        setActiveTab(tab);
+        if (tab === "range") loadRangeStats(fromDate, toDate, selectedEmployee);
+    };
+
+    const handleFromDateChange = (date: Date | undefined) => {
+        setFromDate(date);
+        loadRangeStats(date, toDate, selectedEmployee);
+    };
+
+    const handleToDateChange = (date: Date | undefined) => {
+        const end = date ? endOfDay(date) : undefined;
+        setToDate(end);
+        loadRangeStats(fromDate, end, selectedEmployee);
+    };
+
+    const handleEmployeeChange = (employee: string) => {
+        setSelectedEmployee(employee);
+        loadRangeStats(fromDate, toDate, employee);
+    };
 
     const rangeLabel = fromDate && toDate
         ? `${format(fromDate, "MMM d")} – ${format(toDate, "MMM d, yyyy")}`
@@ -85,7 +108,7 @@ export function StatsWrapperClient({ monthStats: initialMonthStats, allTimeStats
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">
                         <Button variant="outline" size="icon" asChild>
-                            <Link href="/"><ArrowLeft className="h-4 w-4" /></Link>
+                            <Link href="/" aria-label={t("account.backToDashboard")}><ArrowLeft className="h-4 w-4" /></Link>
                         </Button>
                         <div>
                             <h1 className="text-2xl font-bold tracking-tight">{t("stats.title")}</h1>
@@ -95,7 +118,7 @@ export function StatsWrapperClient({ monthStats: initialMonthStats, allTimeStats
                     <LanguageSwitcher />
                 </div>
 
-                <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+                <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-4">
                     <TabsList>
                         <TabsTrigger value="month">{t("stats.month")}</TabsTrigger>
                         <TabsTrigger value="all">{t("stats.all_time")}</TabsTrigger>
@@ -104,25 +127,25 @@ export function StatsWrapperClient({ monthStats: initialMonthStats, allTimeStats
 
                     <TabsContent value="month" className="space-y-4">
                         <div className="flex items-center justify-center gap-4 mb-4">
-                            <Button variant="outline" size="icon" onClick={goToPrevMonth}>
+                            <Button variant="outline" size="icon" onClick={goToPrevMonth} aria-label={t("stats.previous_month")}>
                                 <ChevronLeft className="h-4 w-4" />
                             </Button>
                             <span className="text-lg font-semibold min-w-[150px] text-center capitalize">
                                 {format(selectedMonth, "LLLL yyyy", { locale })}
                             </span>
-                            <Button variant="outline" size="icon" onClick={goToNextMonth}>
+                            <Button variant="outline" size="icon" onClick={goToNextMonth} aria-label={t("stats.next_month")}>
                                 <ChevronRight className="h-4 w-4" />
                             </Button>
                         </div>
                         {isLoading ? (
                             <div className="text-center py-8 text-muted-foreground">{t("common.loading") || "Loading..."}</div>
                         ) : (
-                            <StatsViewClient data={monthStats} period="month" />
+                            <StatsViewClient data={monthStats} period="month" currency={currency} />
                         )}
                     </TabsContent>
 
                     <TabsContent value="all" className="space-y-4">
-                        <StatsViewClient data={allTimeStats} period="all" />
+                        <StatsViewClient data={allTimeStats} period="all" currency={currency} />
                     </TabsContent>
 
                     <TabsContent value="range" className="space-y-4">
@@ -140,7 +163,7 @@ export function StatsWrapperClient({ monthStats: initialMonthStats, allTimeStats
                                         <Calendar
                                             mode="single"
                                             selected={fromDate}
-                                            onSelect={setFromDate}
+                                            onSelect={handleFromDateChange}
                                             initialFocus
                                         />
                                     </PopoverContent>
@@ -160,21 +183,21 @@ export function StatsWrapperClient({ monthStats: initialMonthStats, allTimeStats
                                         <Calendar
                                             mode="single"
                                             selected={toDate}
-                                            onSelect={(date) => setToDate(date ? endOfDay(date) : undefined)}
+                                            onSelect={handleToDateChange}
                                             initialFocus
                                         />
                                     </PopoverContent>
                                 </Popover>
                             </div>
 
-                            <Select value={selectedEmployee} onValueChange={setSelectedEmployee}>
+                            <Select value={selectedEmployee} onValueChange={handleEmployeeChange}>
                                 <SelectTrigger className="w-[200px]">
                                     <SelectValue placeholder={t("stats.all_employees") || "All Employees"} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="all">{t("stats.all_employees") || "All Employees"}</SelectItem>
-                                    {employees.map((emp: any) => (
-                                        <SelectItem key={emp.id} value={emp.id}>
+                                    {employees.map((emp) => (
+                                        <SelectItem key={emp.id} value={String(emp.id)}>
                                             {emp.first_name} {emp.last_name}
                                         </SelectItem>
                                     ))}
@@ -190,6 +213,7 @@ export function StatsWrapperClient({ monthStats: initialMonthStats, allTimeStats
                                 period="range"
                                 rangeLabel={rangeLabel}
                                 shifts={rangeStats.shifts}
+                                currency={currency}
                             />
                         ) : (
                             <div className="text-center py-8 text-muted-foreground">

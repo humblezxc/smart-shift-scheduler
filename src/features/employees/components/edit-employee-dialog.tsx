@@ -3,7 +3,9 @@
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { z } from "zod";
 import { toast } from "sonner";
+import { settleAction } from "@/lib/settle-action";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -60,14 +62,14 @@ export function EditEmployeeDialog({ employee, open, onOpenChange, roster }: Edi
     const [isDeleting, setIsDeleting] = useState(false);
     const { t } = useLanguage();
 
-    const form = useForm<EmployeeFormValues>({
-        resolver: zodResolver(employeeSchema) as any,
+    const form = useForm<z.input<typeof employeeSchema>, unknown, EmployeeFormValues>({
+        resolver: zodResolver(employeeSchema),
         defaultValues: {
             first_name: employee.first_name,
             last_name: employee.last_name,
-            role: employee.role as any,
+            role: employee.role,
             max_hours_per_week: employee.max_hours_per_week,
-            hourly_rate: employee.hourly_rate,
+            hourly_rate: employee.hourly_rate ?? 0,
             color: employee.color ?? null,
         },
     });
@@ -77,9 +79,9 @@ export function EditEmployeeDialog({ employee, open, onOpenChange, roster }: Edi
             form.reset({
                 first_name: employee.first_name,
                 last_name: employee.last_name,
-                role: employee.role as any,
+                role: employee.role,
                 max_hours_per_week: employee.max_hours_per_week,
-                hourly_rate: employee.hourly_rate,
+                hourly_rate: employee.hourly_rate ?? 0,
                 color: employee.color ?? null,
             });
         }
@@ -87,20 +89,20 @@ export function EditEmployeeDialog({ employee, open, onOpenChange, roster }: Edi
 
     async function onSubmit(values: EmployeeFormValues) {
         setIsSubmitting(true);
-        const result = await updateEmployee(employee.id, values);
+        const result = await settleAction(updateEmployee(employee.id, values), t("common.something_went_wrong"));
         setIsSubmitting(false);
 
         if (result.error) {
             toast.error(result.error);
         } else {
-            toast.success(t("common.save") || "Employee updated!");
+            toast.success(t("common.saved"));
             onOpenChange(false);
         }
     }
 
     async function onArchive() {
         setIsDeleting(true);
-        const result = await deleteEmployee(employee.id);
+        const result = await settleAction(deleteEmployee(employee.id), t("common.something_went_wrong"));
         setIsDeleting(false);
 
         if (result.error) {

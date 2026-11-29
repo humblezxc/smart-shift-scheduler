@@ -23,8 +23,10 @@ export function ExportMenu({ currentDate }: Props) {
 
     const open = (kind: "schedule" | "timesheets") => {
         const url = `/print/${kind}?month=${monthParam}`;
-        const win = window.open(url, "_blank", "noopener");
-        if (!win) {
+        const win = window.open(url, "_blank");
+        if (win) {
+            win.opener = null;
+        } else {
             window.location.href = url;
         }
     };

@@ -1,4 +1,5 @@
 import { SignupForm } from "@/features/auth/components/signup-form";
+import { SignupHeading } from "./signup-text";
 
 export default function SignupPage() {
     return (
@@ -6,7 +7,7 @@ export default function SignupPage() {
             <div className="max-w-md w-full space-y-8">
                 <div className="text-center">
                     <h1 className="text-3xl font-bold">Smart Shift Scheduler</h1>
-                    <h2 className="mt-6 text-xl text-muted-foreground">Create your account</h2>
+                    <SignupHeading />
                 </div>
 
                 <div className="bg-card p-8 rounded-lg shadow">

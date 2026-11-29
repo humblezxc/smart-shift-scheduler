@@ -71,6 +71,7 @@ export function ShiftTemplatesSection({ templates, onAdd, onDelete, isPending, c
                                     size="icon"
                                     onClick={() => template.id && onDelete(template.id)}
                                     disabled={isPending || !template.id}
+                                    aria-label={t("settings.deleteTemplate")}
                                 >
                                     <Trash2 className="h-4 w-4 text-red-500" />
                                 </Button>

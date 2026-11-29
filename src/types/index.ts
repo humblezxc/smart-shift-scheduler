@@ -6,7 +6,7 @@ export interface Employee {
     last_name: string;
     role: 'manager' | 'cashier' | 'student' | 'owner';
     max_hours_per_week: number;
-    hourly_rate: number;
+    hourly_rate: number | null;
     color?: EmployeeColor | null;
     archived_at?: string | null;
     archived_by?: string | null;

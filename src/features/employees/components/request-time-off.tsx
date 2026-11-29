@@ -4,6 +4,7 @@ import { useState } from "react";
 import { format } from "date-fns";
 import { Ban } from "lucide-react";
 import { toast } from "sonner";
+import { settleAction } from "@/lib/settle-action";
 import { createPublicTimeOffRequest } from "@/features/employees/actions";
 
 import { Button } from "@/components/ui/button";
@@ -27,11 +28,11 @@ export function RequestTimeOff({ shareToken, label }: { employeeId?: number; sha
         setLoading(true);
 
         const trimmed = note.trim();
-        const res = await createPublicTimeOffRequest({
+        const res = await settleAction(createPublicTimeOffRequest({
             share_token: shareToken,
             date: format(date, "yyyy-MM-dd"),
             reason: trimmed ? `Day off: ${trimmed}` : "Requested via share link",
-        });
+        }), t("common.something_went_wrong"));
 
         setLoading(false);
 

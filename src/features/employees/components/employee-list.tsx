@@ -68,6 +68,7 @@ export function EmployeeList({ employees, canManage = false }: EmployeeListProps
                                         size="icon"
                                         onClick={() => setEditingEmployee(employee)}
                                         title={t("common.edit")}
+                                        aria-label={t("common.edit")}
                                     >
                                         <Pencil className="h-4 w-4 text-muted-foreground" />
                                     </Button>
@@ -78,6 +79,7 @@ export function EmployeeList({ employees, canManage = false }: EmployeeListProps
                                         size="icon"
                                         onClick={() => setSharingEmployee(employee)}
                                         title={t("share.manage") !== "share.manage" ? t("share.manage") : "Manage share link"}
+                                        aria-label={t("share.manage")}
                                     >
                                         <Link2 className="h-4 w-4 text-muted-foreground" />
                                     </Button>

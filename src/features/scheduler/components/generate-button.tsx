@@ -26,7 +26,7 @@ function GenerateButtonContent() {
             } else {
                 toast.success(`Generated ${result.count} shifts!`);
             }
-        } catch (e) {
+        } catch {
             toast.error("Something went wrong");
         } finally {
             setLoading(false);

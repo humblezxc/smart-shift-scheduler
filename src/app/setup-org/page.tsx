@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getUser, getUserOrganization } from "@/lib/supabase-server";
 import { SetupOrgForm } from "./setup-org-form";
+import { SetupOrgHeading } from "./setup-org-text";
 
 export default async function SetupOrgPage() {
     const user = await getUser();
@@ -18,10 +19,7 @@ export default async function SetupOrgPage() {
             <div className="max-w-md w-full space-y-8">
                 <div className="text-center">
                     <h1 className="text-3xl font-bold">Smart Shift Scheduler</h1>
-                    <h2 className="mt-6 text-xl text-muted-foreground">Create your organization</h2>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                        Your account is ready. Set up your organization to get started.
-                    </p>
+                    <SetupOrgHeading />
                 </div>
 
                 <div className="bg-card p-8 rounded-lg shadow border">

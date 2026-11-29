@@ -15,7 +15,7 @@ export async function getBillingInfo() {
             .single(),
         supabase
             .from("employees")
-            .select("*", { count: "exact", head: true })
+            .select("id", { count: "exact", head: true })
             .eq("organization_id", userOrg.organization_id)
             .is("archived_at", null),
     ]);
