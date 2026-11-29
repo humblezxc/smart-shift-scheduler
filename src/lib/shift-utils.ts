@@ -13,6 +13,15 @@ export function calculateTotalHours(shifts: Shift[]): number {
     }, 0);
 }
 
+export function scheduleTotals(shifts: Array<{ start_time: string; end_time: string }>) {
+    const hours = shifts.reduce((sum, shift) => sum + (new Date(shift.end_time).getTime() - new Date(shift.start_time).getTime()) / 3_600_000, 0);
+    return {
+        totalShifts: shifts.length,
+        totalHours: Math.round(hours * 10) / 10,
+        totalCost: null,
+    };
+}
+
 export function weekTotals(byEmployee: Array<{ hours: number; earned: number }>, totalShifts: number) {
     const hours = byEmployee.reduce((sum, row) => sum + row.hours, 0);
     const cost = byEmployee.reduce((sum, row) => sum + row.earned, 0);

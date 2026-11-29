@@ -23,7 +23,7 @@ import { AccountButton } from "@/features/account/components/account-button";
 import { UserRole } from "@/lib/supabase-server";
 
 interface DashboardViewProps {
-    stats: { totalShifts: number; totalHours: number; totalCost: number } | null;
+    stats: { totalShifts: number; totalHours: number; totalCost: number | null } | null;
     currentDate: Date;
     employees: Employee[];
     timeOffs: TimeOffRequest[];

@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { formatShiftTime, weekTotals } from "./shift-utils";
+import { formatShiftTime, scheduleTotals, weekTotals } from "./shift-utils";
+
+describe("scheduleTotals", () => {
+    it("counts shifts and hours without any pay figure", () => {
+        expect(scheduleTotals([
+            { start_time: "2027-01-11T04:30:00+00:00", end_time: "2027-01-11T13:30:00+00:00" },
+            { start_time: "2027-01-11T13:30:00+00:00", end_time: "2027-01-11T22:00:00+00:00" },
+        ])).toEqual({ totalShifts: 2, totalHours: 17.5, totalCost: null });
+    });
+});
 
 describe("formatShiftTime", () => {
     it("shows the time in the organization's time zone, not the machine's", () => {

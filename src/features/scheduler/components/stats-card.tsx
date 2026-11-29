@@ -10,7 +10,7 @@ interface StatsProps {
     stats: {
         totalShifts: number;
         totalHours: number;
-        totalCost: number;
+        totalCost: number | null;
     };
     currency?: string;
 }
@@ -22,13 +22,16 @@ export function StatsCard({ stats, currency = "PLN" }: StatsProps) {
         <Card>
             <CardHeader className="pb-2 flex flex-row items-center justify-between">
                 <CardTitle className="text-lg">{t("stats.weekly_stats")}</CardTitle>
+                {stats.totalCost !== null && (
                 <Button variant="ghost" size="icon" asChild className="h-6 w-6">
                     <Link href="/stats" aria-label={t("common.stats")}>
                         <ArrowUpRight className="h-4 w-4" />
                     </Link>
                 </Button>
+                )}
             </CardHeader>
             <CardContent className="space-y-4">
+                {stats.totalCost !== null && (
                 <div className="flex items-center justify-between">
                     <div className="flex items-center text-sm text-muted-foreground">
                         <Coins className="mr-2 h-4 w-4 text-green-600" />
@@ -38,6 +41,7 @@ export function StatsCard({ stats, currency = "PLN" }: StatsProps) {
                         {stats.totalCost} {currency}
                     </div>
                 </div>
+                )}
                 <div className="flex items-center justify-between">
                     <div className="flex items-center text-sm text-muted-foreground">
                         <Clock className="mr-2 h-4 w-4 text-blue-500" />
