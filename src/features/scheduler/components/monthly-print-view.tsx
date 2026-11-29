@@ -117,7 +117,7 @@ export const MonthlyPrintView = forwardRef<HTMLDivElement, Props>(({ date, emplo
             </table>
 
             <div className="mt-8 text-[10px] text-gray-400 flex justify-between border-t pt-2">
-                <span>Printed: {format(new Date(), "yyyy-MM-dd HH:mm")}</span>
+                <span suppressHydrationWarning>Printed: {format(new Date(), "yyyy-MM-dd HH:mm")}</span>
                 <span>Manager Signature: _______________________</span>
             </div>
         </div>
