@@ -3,6 +3,8 @@ export type Language = 'en' | 'pl' | 'uk';
 export const translations = {
     en: {
         common: {
+            saved: "Saved",
+            something_went_wrong: "Something went wrong. Please try again.",
             menu: "Menu",
             login: "Log in",
             dashboard: "Dashboard",
@@ -350,6 +352,8 @@ export const translations = {
     },
     pl: {
         common: {
+            saved: "Zapisano",
+            something_went_wrong: "Coś poszło nie tak. Spróbuj ponownie.",
             menu: "Menu",
             login: "Zaloguj się",
             dashboard: "Panel Główny",
@@ -697,6 +701,8 @@ export const translations = {
     },
     uk: {
         common: {
+            saved: "Збережено",
+            something_went_wrong: "Щось пішло не так. Спробуйте ще раз.",
             menu: "Меню",
             login: "Увійти",
             dashboard: "Головна",

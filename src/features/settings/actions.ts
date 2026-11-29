@@ -63,12 +63,12 @@ export async function updateOrganizationName(name: string) {
 
     const supabase = await createSupabaseServerClient();
 
-    const { error } = await supabase
+    const { error, count } = await supabase
         .from("organizations")
-        .update({ name })
+        .update({ name }, { count: "exact" })
         .eq("id", userOrg.organization_id);
 
-    if (error) {
+    if (error || !count) {
         return { error: "Failed to update organization name" };
     }
 

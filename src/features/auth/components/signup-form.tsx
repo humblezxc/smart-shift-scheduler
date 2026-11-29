@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { signup } from "../actions";
+import { settleAction } from "@/lib/settle-action";
 import Link from "next/link";
 
 export function SignupForm() {
@@ -15,7 +16,7 @@ export function SignupForm() {
         setLoading(true);
         setError(null);
 
-        const result = await signup(formData);
+        const result = await settleAction(signup(formData), "Something went wrong. Please try again.");
 
         if (result?.error) {
             setError(result.error);

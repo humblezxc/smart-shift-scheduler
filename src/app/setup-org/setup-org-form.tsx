@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { setupOrganization } from "./actions";
+import { settleAction } from "@/lib/settle-action";
 
 export function SetupOrgForm() {
     const [error, setError] = useState<string | null>(null);
@@ -14,7 +15,7 @@ export function SetupOrgForm() {
         setLoading(true);
         setError(null);
 
-        const result = await setupOrganization(formData);
+        const result = await settleAction(setupOrganization(formData), "Something went wrong. Please try again.");
 
         if (result?.error) {
             setError(result.error);

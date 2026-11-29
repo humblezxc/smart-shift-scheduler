@@ -99,6 +99,7 @@ export function DashboardView({stats, currentDate, employees, timeOffs, shifts, 
                                 days={days}
                                 holidays={holidays}
                                 canManage={canManage}
+                                canEditHolidays={userRole === 'owner' || userRole === 'admin'}
                             />
                         </div>
                     </div>

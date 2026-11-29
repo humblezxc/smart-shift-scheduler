@@ -25,6 +25,8 @@ import { toggleHoliday } from "../actions";
 import { cn } from "@/lib/utils";
 import { resolveEmployeeColor } from "@/lib/employee-colors";
 import { useLanguage } from "@/context/language-context";
+import { toast } from "sonner";
+import { settleAction } from "@/lib/settle-action";
 
 const dropAnimation: DropAnimation = {
     sideEffects: defaultDropAnimationSideEffects({
@@ -38,9 +40,10 @@ interface Props {
     days: Date[];
     holidays: any[];
     canManage?: boolean;
+    canEditHolidays?: boolean;
 }
 
-export function ScheduleGridClient({ initialShifts, employees, days, holidays, canManage = false }: Props) {
+export function ScheduleGridClient({ initialShifts, employees, days, holidays, canManage = false, canEditHolidays = false }: Props) {
     const [shifts, setShifts] = useState<Shift[]>(initialShifts);
     const [editingShift, setEditingShift] = useState<Shift | null>(null);
     const { t } = useLanguage();
@@ -87,8 +90,12 @@ export function ScheduleGridClient({ initialShifts, employees, days, holidays, c
     }, [shifts, employees]);
 
     const handleDayClick = async (date: Date) => {
-        if (!canManage) return;
-        await toggleHoliday(date);
+        if (!canEditHolidays) return;
+        const result = await settleAction(toggleHoliday(date), t("common.something_went_wrong"));
+        if (result.error) {
+            toast.error(result.error);
+            return;
+        }
         router.refresh();
     };
 
@@ -124,12 +131,12 @@ export function ScheduleGridClient({ initialShifts, employees, days, holidays, c
                         <div
                             key={day.toString()}
                             onClick={() => handleDayClick(day)}
-                            title={canManage ? (isSpecial ? "Click to make working day" : "Click to make holiday") : undefined}
+                            title={canEditHolidays ? (isSpecial ? "Click to make working day" : "Click to make holiday") : undefined}
                             className={cn(
                                 "p-3 text-center border-r last:border-r-0 transition-colors",
-                                canManage && "cursor-pointer hover:bg-accent",
+                                canEditHolidays && "cursor-pointer hover:bg-accent",
                                 isSpecial && "bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400",
-                                isSpecial && canManage && "hover:bg-red-100 dark:hover:bg-red-950/60"
+                                isSpecial && canEditHolidays && "hover:bg-red-100 dark:hover:bg-red-950/60"
                             )}
                         >
                             <div className="font-medium text-sm opacity-70">

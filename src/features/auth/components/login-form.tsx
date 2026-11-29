@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { login } from "../actions";
+import { settleAction } from "@/lib/settle-action";
 import Link from "next/link";
 
 const DEMO_EMAIL = process.env.NEXT_PUBLIC_DEMO_EMAIL;
@@ -21,7 +22,7 @@ export function LoginForm() {
         setError(null);
 
         formData.set("redirect", redirect);
-        const result = await login(formData);
+        const result = await settleAction(login(formData), "Something went wrong. Please try again.");
 
         if (result?.error) {
             setError(result.error);
@@ -38,7 +39,7 @@ export function LoginForm() {
         formData.set("password", DEMO_PASSWORD!);
         formData.set("redirect", redirect);
 
-        const result = await login(formData);
+        const result = await settleAction(login(formData), "Something went wrong. Please try again.");
 
         if (result?.error) {
             setError(result.error);

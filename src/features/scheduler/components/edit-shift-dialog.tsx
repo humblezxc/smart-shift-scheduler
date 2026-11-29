@@ -33,6 +33,7 @@ import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { settleAction } from "@/lib/settle-action";
 import { useLanguage } from "@/context/language-context";
 
 interface EditShiftDialogProps {
@@ -70,19 +71,19 @@ export function EditShiftDialog({ shift, employees, open, onOpenChange }: EditSh
 
     async function onSubmit(values: ShiftFormValues) {
         setIsSubmitting(true);
-        const res = await updateShift(shift.id, values);
+        const res = await settleAction(updateShift(shift.id, values), t("common.something_went_wrong"));
         setIsSubmitting(false);
         if (res.error) {
             toast.error(res.error);
         } else {
-            toast.success(t("common.save") || "Shift updated successfully");
+            toast.success(t("common.saved"));
             onOpenChange(false);
         }
     }
 
     async function onDelete() {
         setIsDeleting(true);
-        const res = await deleteShift(shift.id);
+        const res = await settleAction(deleteShift(shift.id), t("common.something_went_wrong"));
         setIsDeleting(false);
         if (res.error) {
             toast.error(res.error);
