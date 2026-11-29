@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { updateTag } from 'next/cache';
 import { fetchOrgSettingsForOrg } from '@/lib/cached-queries';
 import { cacheTags } from '@/lib/supabase-admin';
+import { sessionUserFromClaims } from '@/lib/session-user';
 
 export async function createSupabaseServerClient() {
     const cookieStore = await cookies();
@@ -32,8 +33,8 @@ export async function createSupabaseServerClient() {
 
 export const getUser = cache(async () => {
     const supabase = await createSupabaseServerClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    return user;
+    const { data } = await supabase.auth.getClaims();
+    return sessionUserFromClaims(data?.claims);
 });
 
 export const getUserOrganization = cache(async () => {
