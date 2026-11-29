@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { formatShiftTime, scheduleTotals, weekTotals } from "./shift-utils";
+import { formatShiftTime, printableEmployees, scheduleTotals, weekTotals } from "./shift-utils";
+
+describe("printableEmployees", () => {
+    const active = { id: 1, archived_at: null };
+    const activeIdle = { id: 2, archived_at: null };
+    const leftMidMonth = { id: 3, archived_at: "2027-01-15T10:00:00+00:00" };
+    const leftLongAgo = { id: 4, archived_at: "2026-06-01T10:00:00+00:00" };
+    const shifts = [{ employee_id: 1 }, { employee_id: 3 }, { employee_id: 1 }];
+
+    it("keeps current employees and former ones who worked that month, in the same order", () => {
+        expect(printableEmployees([active, activeIdle, leftMidMonth, leftLongAgo], shifts)).toEqual([active, activeIdle, leftMidMonth]);
+    });
+
+    it("drops former employees without shifts that month", () => {
+        expect(printableEmployees([leftLongAgo], shifts)).toEqual([]);
+    });
+});
 
 describe("scheduleTotals", () => {
     it("counts shifts and hours without any pay figure", () => {

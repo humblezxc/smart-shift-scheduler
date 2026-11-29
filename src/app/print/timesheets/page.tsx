@@ -3,6 +3,7 @@ import { getMonthShifts } from "@/features/scheduler/actions";
 import { getEmployees } from "@/features/employees/actions";
 import { IndividualTimesheetView } from "@/features/scheduler/components/individual-timesheet-view";
 import { AutoPrint } from "@/features/scheduler/components/auto-print";
+import { printableEmployees } from "@/lib/shift-utils";
 
 export default async function PrintTimesheetsPage({ searchParams }: { searchParams: Promise<{ month?: string; auto?: string }> }) {
     await requireOrganization();
@@ -19,7 +20,7 @@ export default async function PrintTimesheetsPage({ searchParams }: { searchPara
     return (
         <>
             <AutoPrint auto={autoPrint} />
-            <IndividualTimesheetView date={baseDate} employees={employees} shifts={shifts || []} />
+            <IndividualTimesheetView date={baseDate} employees={printableEmployees(employees, shifts || [])} shifts={shifts || []} />
         </>
     );
 }

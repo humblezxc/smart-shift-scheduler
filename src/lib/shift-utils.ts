@@ -13,6 +13,14 @@ export function calculateTotalHours(shifts: Shift[]): number {
     }, 0);
 }
 
+export function printableEmployees<E extends { id: number; archived_at?: string | null }>(
+    employees: E[],
+    shifts: Array<{ employee_id: number }>
+): E[] {
+    const worked = new Set(shifts.map((shift) => shift.employee_id));
+    return employees.filter((employee) => !employee.archived_at || worked.has(employee.id));
+}
+
 export function scheduleTotals(shifts: Array<{ start_time: string; end_time: string }>) {
     const hours = shifts.reduce((sum, shift) => sum + (new Date(shift.end_time).getTime() - new Date(shift.start_time).getTime()) / 3_600_000, 0);
     return {
