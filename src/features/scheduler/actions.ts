@@ -4,6 +4,7 @@ import { createSupabaseServerClient, requireOrganization, requireRole, getOrgSch
 import { shiftSchema, ShiftFormValues, timeOffSchema } from "./schemas";
 import { revalidatePath, updateTag } from "next/cache";
 import { cacheTags } from "@/lib/supabase-admin";
+import { canSeePay, redactPay } from "@/lib/pay";
 import { addDays, startOfWeek, isSunday, format, startOfDay, endOfDay, isBefore, getISOWeek, startOfMonth, endOfMonth } from "date-fns";
 import { formatInTimeZone } from "date-fns-tz";
 import { z } from "zod";
@@ -30,7 +31,8 @@ function buildTimestamp(dateStr: string, timeStr: string, tz: string): string {
 
 export async function getShiftsForWeek(startOfWeek: Date, endOfWeek: Date) {
     const supabase = await createSupabaseServerClient();
-    const orgId = await getOrgId();
+    const userOrg = await requireOrganization();
+    const orgId = userOrg.organization_id;
 
     const { data, error } = await supabase
         .from("shifts")
@@ -46,7 +48,7 @@ export async function getShiftsForWeek(startOfWeek: Date, endOfWeek: Date) {
         return [];
     }
 
-    return data || [];
+    return redactPay(data || [], canSeePay(userOrg.role));
 }
 
 

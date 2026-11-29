@@ -3,6 +3,7 @@ import { getShiftsForWeek } from "@/features/scheduler/actions";
 import { getEmployees } from "@/features/employees/actions";
 import { createSupabaseServerClient, requireOrganization, UserRole, checkOnboardingStatus, getOrgScheduleConfig } from "@/lib/supabase-server";
 import { computeWeekStats } from "@/lib/shift-utils";
+import { canSeePay } from "@/lib/pay";
 import { fetchHolidaysForRange } from "@/lib/cached-queries";
 import { DashboardView } from "@/features/scheduler/components/dashboard-view";
 import { format, startOfYear, endOfYear } from "date-fns";
@@ -44,7 +45,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   }
 
   const holidays = yearHolidays.filter(h => h.date >= startStr && h.date <= endStr);
-  const stats = computeWeekStats(shifts);
+  const stats = canSeePay(userOrg.role) ? computeWeekStats(shifts) : null;
   const userRole = userOrg.role as UserRole;
 
   return (

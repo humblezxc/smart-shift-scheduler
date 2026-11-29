@@ -8,24 +8,22 @@ import { canAddEmployee, SubscriptionTier } from "@/lib/stripe";
 import { cacheTags } from "@/lib/supabase-admin";
 import { nextAvailableColor } from "@/lib/employee-colors";
 import { fetchEmployeesForOrg, fetchArchivedEmployeesForOrg } from "@/lib/cached-queries";
-
-async function getOrgId() {
-    const userOrg = await requireOrganization();
-    return userOrg.organization_id;
-}
+import { canSeePay, redactPay } from "@/lib/pay";
 
 function invalidateEmployees(orgId: string) {
     updateTag(cacheTags.employees(orgId));
 }
 
 export async function getEmployees(options: { includeArchived?: boolean } = {}) {
-    const orgId = await getOrgId();
-    return fetchEmployeesForOrg(orgId, options.includeArchived === true);
+    const userOrg = await requireOrganization();
+    const employees = await fetchEmployeesForOrg(userOrg.organization_id, options.includeArchived === true);
+    return redactPay(employees, canSeePay(userOrg.role));
 }
 
 export async function getArchivedEmployees() {
-    const orgId = await getOrgId();
-    return fetchArchivedEmployeesForOrg(orgId);
+    const userOrg = await requireOrganization();
+    const employees = await fetchArchivedEmployeesForOrg(userOrg.organization_id);
+    return redactPay(employees, canSeePay(userOrg.role));
 }
 
 export async function createEmployee(data: EmployeeFormValues) {

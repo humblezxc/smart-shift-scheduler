@@ -21,7 +21,7 @@ import { AccountButton } from "@/features/account/components/account-button";
 import { UserRole } from "@/lib/supabase-server";
 
 interface DashboardViewProps {
-    stats: any;
+    stats: { totalShifts: number; totalHours: number; totalCost: number } | null;
     currentDate: Date;
     employees: Employee[];
     timeOffs: any[];
@@ -72,7 +72,7 @@ export function DashboardView({stats, currentDate, employees, timeOffs, shifts, 
                         </CardContent>
                     </Card>
 
-                    <StatsCard stats={stats} />
+                    {stats && <StatsCard stats={stats} />}
 
                     <div className="h-[350px]">
                         <TimeOffList requests={timeOffs} canManage={canManage} />

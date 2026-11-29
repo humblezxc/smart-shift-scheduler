@@ -67,7 +67,7 @@ export function EditEmployeeDialog({ employee, open, onOpenChange, roster }: Edi
             last_name: employee.last_name,
             role: employee.role as any,
             max_hours_per_week: employee.max_hours_per_week,
-            hourly_rate: employee.hourly_rate,
+            hourly_rate: employee.hourly_rate ?? 0,
             color: employee.color ?? null,
         },
     });
@@ -79,7 +79,7 @@ export function EditEmployeeDialog({ employee, open, onOpenChange, roster }: Edi
                 last_name: employee.last_name,
                 role: employee.role as any,
                 max_hours_per_week: employee.max_hours_per_week,
-                hourly_rate: employee.hourly_rate,
+                hourly_rate: employee.hourly_rate ?? 0,
                 color: employee.color ?? null,
             });
         }
