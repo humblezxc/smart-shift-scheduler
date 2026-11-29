@@ -128,11 +128,13 @@ export async function generateSchedule(dateStr?: string) {
     const weekNumber = getISOWeek(startOfCurrentWeek);
     const yearStart = format(startOfCurrentWeek, "yyyy-01-01");
     const yearEnd = format(endOfCurrentWeek, "yyyy-12-31");
+    const weekStartIso = startOfCurrentWeek.toISOString();
+    const weekEndIso = endOfDay(endOfCurrentWeek).toISOString();
 
     const [timeOffsReq, holidaysReq, existingShiftsReq] = await Promise.all([
         supabase.from("time_off_requests").select("employee_id, date").eq("organization_id", orgId).gte("date", format(startOfCurrentWeek, "yyyy-MM-dd")).lte("date", format(endOfCurrentWeek, "yyyy-MM-dd")),
         supabase.from("holidays").select("date").eq("organization_id", orgId).gte("date", yearStart).lte("date", yearEnd),
-        supabase.from("shifts").select("id, employee_id, start_time").eq("organization_id", orgId).gte("start_time", startOfCurrentWeek.toISOString()).lte("start_time", endOfDay(endOfCurrentWeek).toISOString())
+        supabase.from("shifts").select("id, employee_id, start_time").eq("organization_id", orgId).gte("start_time", weekStartIso).lte("start_time", weekEndIso)
     ]);
 
     const timeOffs = timeOffsReq.data || [];
@@ -308,21 +310,27 @@ export async function generateSchedule(dateStr?: string) {
         }
     }
 
-    const [delRes, insRes] = await Promise.all([
-        allIdsToDelete.length > 0
-            ? supabase.from("shifts").delete().in("id", allIdsToDelete)
-            : Promise.resolve({ error: null }),
-        newShiftsToInsert.length > 0
-            ? supabase.from("shifts").insert(newShiftsToInsert.map(({ employee_id, organization_id, start_time, end_time, hourly_rate }) => ({ employee_id, organization_id, start_time, end_time, hourly_rate })))
-            : Promise.resolve({ error: null }),
-    ]);
+    if (allIdsToDelete.length === 0 && newShiftsToInsert.length === 0) {
+        return { success: true, count: 0 };
+    }
 
-    if (delRes.error || insRes.error) {
-        return { error: "Failed to save new shifts" };
+    const { data: applied, error: applyError } = await supabase
+        .rpc("apply_generated_schedule", {
+            p_org_id: orgId,
+            p_week_start: weekStartIso,
+            p_week_end: weekEndIso,
+            p_expected_ids: (existingShiftsReq.data || []).map((shift) => shift.id),
+            p_delete_ids: allIdsToDelete,
+            p_shifts: newShiftsToInsert.map(({ employee_id, start_time, end_time, hourly_rate }) => ({ employee_id, start_time, end_time, hourly_rate })),
+        })
+        .single<{ success: boolean; error?: string; inserted?: number }>();
+
+    if (applyError || !applied?.success) {
+        return { error: applied?.error || "Failed to save new shifts" };
     }
 
     revalidatePath("/");
-    return { success: true, count: newShiftsToInsert.length };
+    return { success: true, count: applied.inserted ?? newShiftsToInsert.length };
 }
 
 export async function deleteShift(id: number) {
@@ -394,6 +402,8 @@ export async function updateShift(id: number, data: ShiftFormValues) {
 }
 
 export async function moveShiftToDate(shiftId: number, newDate: string) {
+    const { error: roleError, userOrg } = await requireRole('manager');
+    if (roleError || !userOrg) return { error: roleError || "Not authorized" };
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase
         .rpc("move_shift", { p_shift_id: shiftId, p_new_date: newDate })
@@ -407,6 +417,8 @@ export async function moveShiftToDate(shiftId: number, newDate: string) {
 }
 
 export async function swapShiftTimes(shiftId1: number, shiftId2: number) {
+    const { error: roleError, userOrg } = await requireRole('manager');
+    if (roleError || !userOrg) return { error: roleError || "Not authorized" };
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase
         .rpc("swap_shift_times", { p_shift_id_1: shiftId1, p_shift_id_2: shiftId2 })
