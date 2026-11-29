@@ -162,7 +162,7 @@ export function ShareLinkDialog({ employeeId, employeeName, open, onOpenChange }
                                     className="flex-1 font-mono text-xs px-3 py-2 rounded-md border bg-muted/50 select-all"
                                     onFocus={(e) => e.currentTarget.select()}
                                 />
-                                <Button size="sm" variant="outline" onClick={() => onCopy("page", pageUrl)}>
+                                <Button size="sm" variant="outline" onClick={() => onCopy("page", pageUrl)} aria-label={t("share.copy")}>
                                     {copiedKey === "page" ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                                 </Button>
                             </div>
@@ -179,7 +179,7 @@ export function ShareLinkDialog({ employeeId, employeeName, open, onOpenChange }
                                     className="flex-1 font-mono text-xs px-3 py-2 rounded-md border bg-muted/50 select-all"
                                     onFocus={(e) => e.currentTarget.select()}
                                 />
-                                <Button size="sm" variant="outline" onClick={() => onCopy("feed", feedUrl)}>
+                                <Button size="sm" variant="outline" onClick={() => onCopy("feed", feedUrl)} aria-label={t("employee.copy_feed")}>
                                     {copiedKey === "feed" ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                                 </Button>
                             </div>
