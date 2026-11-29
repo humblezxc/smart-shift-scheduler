@@ -3,8 +3,8 @@
 import { createSupabaseServerClient, requireOrganization, requireRole, getOrgScheduleConfig } from "@/lib/supabase-server";
 import { shiftSchema, ShiftFormValues, timeOffSchema } from "./schemas";
 import { revalidatePath, updateTag } from "next/cache";
-import { cacheTags } from "@/lib/supabase-admin";
-import { canSeePay, redactPay } from "@/lib/pay";
+import { cacheTags, getAdminClient } from "@/lib/supabase-admin";
+import { weekTotals } from "@/lib/shift-utils";
 import { addDays, startOfWeek, isSunday, format, startOfDay, endOfDay, isBefore, getISOWeek, startOfMonth, endOfMonth } from "date-fns";
 import { formatInTimeZone } from "date-fns-tz";
 import { z } from "zod";
@@ -31,13 +31,12 @@ function buildTimestamp(dateStr: string, timeStr: string, tz: string): string {
 
 export async function getShiftsForWeek(startOfWeek: Date, endOfWeek: Date) {
     const supabase = await createSupabaseServerClient();
-    const userOrg = await requireOrganization();
-    const orgId = userOrg.organization_id;
+    const orgId = await getOrgId();
 
     const { data, error } = await supabase
         .from("shifts")
         .select(`
-      id, employee_id, start_time, end_time, hourly_rate,
+      id, employee_id, start_time, end_time,
       employee:employees ( first_name, last_name, role, color )
     `)
         .eq("organization_id", orgId)
@@ -48,7 +47,7 @@ export async function getShiftsForWeek(startOfWeek: Date, endOfWeek: Date) {
         return [];
     }
 
-    return redactPay(data || [], canSeePay(userOrg.role));
+    return data || [];
 }
 
 
@@ -71,7 +70,7 @@ export async function createShift(data: ShiftFormValues) {
 
     const [tz, employeeRes] = await Promise.all([
         getOrgTimezone(orgId).catch(() => null),
-        supabase
+        getAdminClient()
             .from("employees")
             .select("hourly_rate")
             .eq("id", employee_id)
@@ -113,7 +112,7 @@ export async function generateSchedule(dateStr?: string) {
     }
     const { timezone: tz, weekStartsOn } = scheduleConfig;
 
-    const { data: employees } = await supabase
+    const { data: employees } = await getAdminClient()
         .from("employees")
         .select("id, role, hourly_rate")
         .eq("organization_id", orgId)
@@ -361,7 +360,7 @@ export async function updateShift(id: number, data: ShiftFormValues) {
 
     const [tz, employeeRes] = await Promise.all([
         getOrgTimezone(orgId).catch(() => null),
-        supabase
+        getAdminClient()
             .from("employees")
             .select("hourly_rate")
             .eq("id", employee_id)
@@ -421,47 +420,12 @@ export async function swapShiftTimes(shiftId1: number, shiftId2: number) {
 }
 
 export async function getWeekStats(start: Date, end: Date) {
-    const supabase = await createSupabaseServerClient();
     const orgId = await getOrgId();
-
-    const { data: shifts, error } = await supabase
-        .from("shifts")
-        .select(`
-      start_time,
-      end_time,
-      employee:employees (
-        hourly_rate
-      )
-    `)
-        .eq("organization_id", orgId)
-        .gte("start_time", start.toISOString())
-        .lte("start_time", end.toISOString());
-
-    if (error || !shifts) {
-        return { totalShifts: 0, totalHours: 0, totalCost: 0 };
+    const stats = await callStatsRpc(orgId, startOfDay(start), endOfDay(end));
+    if (!stats) {
+        return null;
     }
-
-    let totalHours = 0;
-    let totalCost = 0;
-
-    shifts.forEach((shift) => {
-        const start = new Date(shift.start_time).getTime();
-        const end = new Date(shift.end_time).getTime();
-        const durationHours = (end - start) / (1000 * 60 * 60);
-
-        const employeeData = shift.employee;
-        const emp = Array.isArray(employeeData) ? employeeData[0] : employeeData;
-        const rate = (emp as any)?.hourly_rate || 0;
-
-        totalHours += durationHours;
-        totalCost += durationHours * rate;
-    });
-
-    return {
-        totalShifts: shifts.length,
-        totalHours: Math.round(totalHours * 10) / 10,
-        totalCost: Math.round(totalCost),
-    };
+    return weekTotals(stats.byEmployee, stats.totalShifts);
 }
 
 export async function createTimeOffRequest(data: z.infer<typeof timeOffSchema>) {

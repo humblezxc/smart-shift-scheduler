@@ -133,7 +133,7 @@ export async function checkOnboardingStatus(orgId: string): Promise<{ needsOnboa
     const supabase = await createSupabaseServerClient();
     const { count } = await supabase
         .from('employees')
-        .select('*', { count: 'exact', head: true })
+        .select('id', { count: 'exact', head: true })
         .eq('organization_id', orgId)
         .is('archived_at', null);
 

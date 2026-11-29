@@ -1,8 +1,7 @@
 import { getWeekRange, getWeekDays } from "@/lib/date-utils";
-import { getShiftsForWeek } from "@/features/scheduler/actions";
+import { getShiftsForWeek, getWeekStats } from "@/features/scheduler/actions";
 import { getEmployees } from "@/features/employees/actions";
 import { createSupabaseServerClient, requireOrganization, UserRole, checkOnboardingStatus, getOrgScheduleConfig } from "@/lib/supabase-server";
-import { computeWeekStats } from "@/lib/shift-utils";
 import { canSeePay } from "@/lib/pay";
 import { fetchHolidaysForRange } from "@/lib/cached-queries";
 import { DashboardView } from "@/features/scheduler/components/dashboard-view";
@@ -26,7 +25,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   const supabase = await createSupabaseServerClient();
 
-  const [onboarding, employees, timeOffsRes, shifts, yearHolidays] = await Promise.all([
+  const [onboarding, employees, timeOffsRes, shifts, yearHolidays, stats] = await Promise.all([
     checkOnboardingStatus(orgId),
     getEmployees(),
     supabase
@@ -38,6 +37,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         .limit(100),
     getShiftsForWeek(start, end),
     fetchHolidaysForRange(orgId, yearStart, yearEnd),
+    canSeePay(userOrg.role) ? getWeekStats(start, end) : Promise.resolve(null),
   ]);
 
   if (onboarding.needsOnboarding) {
@@ -45,7 +45,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   }
 
   const holidays = yearHolidays.filter(h => h.date >= startStr && h.date <= endStr);
-  const stats = canSeePay(userOrg.role) ? computeWeekStats(shifts) : null;
   const userRole = userOrg.role as UserRole;
 
   return (

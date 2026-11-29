@@ -47,7 +47,7 @@ export async function createEmployee(data: EmployeeFormValues) {
             .single(),
         supabase
             .from("employees")
-            .select("*", { count: "exact", head: true })
+            .select("id", { count: "exact", head: true })
             .eq("organization_id", orgId)
             .is("archived_at", null),
         supabase
